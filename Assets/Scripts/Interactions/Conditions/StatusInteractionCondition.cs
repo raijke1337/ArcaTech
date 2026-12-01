@@ -7,13 +7,12 @@ namespace Arcatech.Interactions
     {
         [SerializeField] private bool entityIsStunned = true;
 
-        bool Check(InteractionContext ctx)
-        {
-            return ctx.Target.Stunned ==  entityIsStunned;
-        }
+        public override bool IsSatisfied(BaseGameEntityComponent target) =>
+            target != null && target.Stunned == entityIsStunned;
+
         public override void Check(InteractionContext ctx, UnityAction<InteractionState> callback)
         {
-            callback.Invoke(Check(ctx) ? InteractionState.Success : InteractionState.Failure);
+            callback.Invoke(IsSatisfied(ctx.Target) ? InteractionState.Success : InteractionState.Failure);
         }
 
     }

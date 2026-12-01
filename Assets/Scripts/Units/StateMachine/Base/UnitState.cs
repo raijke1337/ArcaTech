@@ -274,7 +274,7 @@ namespace Arcatech.Units
             var current = animator.GetCurrentAnimatorStateInfo(layer);
             if (current.shortNameHash == _animatorHash)
             {
-                normalized = current.normalizedTime % 1f;
+                normalized = current.loop ? current.normalizedTime % 1f : current.normalizedTime;
                 return true;
             }
 
@@ -284,7 +284,7 @@ namespace Arcatech.Units
                 var next = animator.GetNextAnimatorStateInfo(layer);
                 if (next.shortNameHash == _animatorHash)
                 {
-                    normalized = next.normalizedTime % 1f;
+                    normalized = next.loop ? next.normalizedTime % 1f : next.normalizedTime;
                     return true;
                 }
             }

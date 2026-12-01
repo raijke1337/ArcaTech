@@ -7,6 +7,7 @@ using Arcatech.Usables.Effects;
 using KBCore.Refs;
 using Unity.U2D.Physics;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Arcatech.Stats
 {
@@ -25,18 +26,18 @@ namespace Arcatech.Stats
         private EntityStatsComponent stats;
         [SerializeField,Self] EntityStateMachineComponent stateMachine;
         [SerializeField] private SerializedStateTransition toKilledState;
-        [SerializeField] private SerializedStateTransition toKnockDown;
+        [SerializeField, FormerlySerializedAs("toKnockDown")] private SerializedStateTransition toStunned;
         [SerializeField] private SerializedStateTransition toDamageInterrupt;
         [SerializeField] private bool setDamageAnimationParameters;
 
         [SerializeField] private SerializedActionResult onDeathPlaceholder;
         
         private StateTransition _toKilled;
-        private StateTransition _toKnockDown;
+        private StateTransition _toStunned;
         private StateTransition _toDamageInterrupt;
 
         private UnitState _killState;
-        private UnitState _knockDownStartState;
+        private UnitState _stunStartState;
         private UnitState _damageInterruptState;
         private float _queuedDamageDirection;
         private float _queuedDamageMagnitude;
@@ -46,7 +47,7 @@ namespace Arcatech.Stats
         private List <IKillableComponent> _components;
 
         private bool usesKilled;
-        private bool usesKnockDown;
+        private bool usesStun;
         private bool usesDamageInterrupt;
         
         
@@ -59,7 +60,7 @@ namespace Arcatech.Stats
             
             _components = GetComponentsInChildren<IKillableComponent>().ToList();
             usesKilled = toKilledState;
-            usesKnockDown = toKnockDown;
+            usesStun = toStunned;
             usesDamageInterrupt = toDamageInterrupt;
             
 
@@ -76,11 +77,11 @@ namespace Arcatech.Stats
                 _killState = _toKilled.NextState;
             }
 
-            if (usesKnockDown)
+            if (usesStun)
             {
-                _toKnockDown = toKnockDown.Build();
-                machine.AddTransition(_toKnockDown);
-                _knockDownStartState = _toKnockDown.NextState;
+                _toStunned = toStunned.Build();
+                machine.AddTransition(_toStunned);
+                _stunStartState = _toStunned.NextState;
             }
             
             if (usesDamageInterrupt)
@@ -96,7 +97,7 @@ namespace Arcatech.Stats
         public void Detach(IStateAugmentorReceiver machine)
         {
             if (usesKilled) machine.RemoveTransition(_toKilled);
-            if (usesKnockDown) machine.RemoveTransition(_toKnockDown);
+            if (usesStun) machine.RemoveTransition(_toStunned);
             if (usesDamageInterrupt) machine.RemoveTransition(_toDamageInterrupt);
             stats.UnregisterStatsViewer(this);
             _stateMachineCtx = null;
@@ -104,10 +105,10 @@ namespace Arcatech.Stats
 
         public void OnStateEntered(UnitState state, StateMachineContext context)
         {
-             if (usesKnockDown && state == _knockDownStartState)
-             {
-                 context.StunnedState = true;
-             }
+            if (usesStun && state == _stunStartState)
+            {
+                context.InterruptQueued = false;
+            }
 
             if (usesKilled && state == _killState)
             {
@@ -117,11 +118,6 @@ namespace Arcatech.Stats
                     onDeathPlaceholder?.Deserialize().ProduceResult(stateMachine.GetMainEntity,stateMachine.GetMainEntity,stateMachine.GetMainEntity.EffectSpawn.position,stateMachine.GetMainEntity.EffectSpawn.rotation);
                 }
                 context.DeadState = true;
-            }
-
-            if (usesKnockDown && state.StateName == "KnockDownEnd")
-            {
-                context.StunnedState = false;
             }
 
             if (usesDamageInterrupt && state == _damageInterruptState)
@@ -155,6 +151,7 @@ namespace Arcatech.Stats
             BaseGameEntityComponent source)
         {
             if (_stateMachineCtx != null && stat == ResourceStatType.Health &&
+                !(usesStun && _stateMachineCtx.StunnedState) &&
                 statDelta < 0f &&
                 changeType == EntityStatsComponent.ExpendType.ActionResult &&
                 source != stateMachine.GetMainEntity)

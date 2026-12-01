@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Arcatech.SaveSystem;
 using Arcatech.Stats;
 using Arcatech.Units.Combat;
@@ -19,6 +20,12 @@ namespace Arcatech.Units
         ITierProvider,
         IStatUpdatesViewer
     {
+        private const string MoveXParameter = "MoveX";
+        private const string MoveZParameter = "MoveZ";
+        private static readonly int MoveXHash = Animator.StringToHash(MoveXParameter);
+        private static readonly int MoveZHash = Animator.StringToHash(MoveZParameter);
+        private static readonly HashSet<RuntimeAnimatorController> WarnedLocomotionControllers = new();
+
         [SerializeField, Self] protected NavMeshAgent agent;
         [SerializeField, Self] protected BehaviorGraphAgent behavior;
         [SerializeField, Self] protected BaseGameEntityComponent entity;
@@ -42,6 +49,10 @@ namespace Arcatech.Units
         private bool _canMove;
         private bool _canMoveAssigned;
         private bool _behaviorHold;
+        private bool _manualNavigationRotation;
+        private RuntimeAnimatorController _locomotionController;
+        private bool _hasMoveX;
+        private bool _hasMoveZ;
 
         #region BLACKBOARD actions
 
@@ -179,6 +190,38 @@ namespace Arcatech.Units
             {
                 SpeedMultiplier = _mods.GetMultiplier(ModifierParam.MoveSpeed);
             }
+            UpdateLocomotionAnimation();
+        }
+
+        private void UpdateLocomotionAnimation()
+        {
+            if (animator == null || !animator.isInitialized) return;
+            var controller = animator.runtimeAnimatorController;
+            if (controller == null) return;
+            if (_locomotionController != controller) CacheLocomotionParameters(controller);
+            if (!_hasMoveX && !_hasMoveZ) return;
+
+            var localVelocity = transform.InverseTransformDirection(MovementVector);
+            if (_hasMoveX) animator.SetFloat(MoveXHash, localVelocity.x);
+            if (_hasMoveZ) animator.SetFloat(MoveZHash, localVelocity.z);
+        }
+
+        private void CacheLocomotionParameters(RuntimeAnimatorController controller)
+        {
+            _locomotionController = controller;
+            _hasMoveX = false;
+            _hasMoveZ = false;
+            foreach (var parameter in animator.parameters)
+            {
+                if (parameter.type != AnimatorControllerParameterType.Float) continue;
+                _hasMoveX |= parameter.nameHash == MoveXHash;
+                _hasMoveZ |= parameter.nameHash == MoveZHash;
+            }
+
+            if ((!_hasMoveX || !_hasMoveZ) && WarnedLocomotionControllers.Add(controller))
+                Debug.LogWarning(
+                    $"Animator Controller '{controller.name}' для NPC должен содержать float-параметры {MoveXParameter} и {MoveZParameter}.",
+                    animator);
         }
 
 #if UNITY_EDITOR
@@ -261,6 +304,12 @@ namespace Arcatech.Units
                 _speedMultiplier = value;
             }
         }
+        internal void SetManualNavigationRotation(bool active)
+        {
+            _manualNavigationRotation = active;
+            if (agent != null) agent.updateRotation = agent.updatePosition && !UseRootMotion && !active;
+        }
+
         public bool UseRootMotion
         {
             get => animator !=null && animator.applyRootMotion;
@@ -274,7 +323,7 @@ namespace Arcatech.Units
                     if (value) agent.velocity = Vector3.zero;
                 }
                 agent.updatePosition = !value;
-                agent.updateRotation = !value;
+                agent.updateRotation = !value && !_manualNavigationRotation;
                 if (!animator) return;
                 animator.applyRootMotion = value;
             }

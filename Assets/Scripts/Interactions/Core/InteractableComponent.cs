@@ -54,6 +54,18 @@ namespace Arcatech.Interactions
 
         private bool _listening = false; // activated after load level condition
         public bool IsAvailable => !_isExecuting && _listening && executor != null;
+        public bool CanInteract
+        {
+            get
+            {
+                if (!isActiveAndEnabled || !IsAvailable) return false;
+                if (conditions == null) return true;
+                foreach (var condition in conditions)
+                    if (condition != null && condition.AffectsAvailability && !condition.IsSatisfied(entity))
+                        return false;
+                return true;
+            }
+        }
 
         [SerializeField] private bool affectsInteractorState = true;
 
@@ -96,8 +108,10 @@ namespace Arcatech.Interactions
             ctx.Target = entity;
             int myExecutionId = _executionId;
             // ─── 1. Conditions ───
-            foreach (var condition in conditions)
+            int conditionCount = conditions?.Count ?? 0;
+            for (int i = 0; i < conditionCount; i++)
             {
+                var condition = conditions[i];
                 if (condition == null) continue;
 
                 _currentCondition = condition;

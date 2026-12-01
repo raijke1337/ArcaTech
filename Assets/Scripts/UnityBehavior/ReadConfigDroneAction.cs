@@ -14,22 +14,19 @@ public partial class ReadConfigDroneAction : Action
 
     [SerializeReference] public BlackboardVariable<float> RunAwayDisatance;
     [SerializeReference] public BlackboardVariable<float> RangedAttackDistance;
+    [SerializeReference] public BlackboardVariable<float> RotateSpeed;
+
     protected override Status OnStart()
     {
-        return Status.Running;
-    }
+        var wrapper = Wrapper?.Value;
+        var cfg = wrapper != null ? wrapper.Config : null;
+        if (cfg == null || RunAwayDisatance == null || RangedAttackDistance == null)
+            return Status.Failure;
 
-
-    protected override Status OnUpdate()
-    {
-        var cfg = Wrapper.Value.Config;
         RunAwayDisatance.Value = cfg.MeleeRange;
         RangedAttackDistance.Value = cfg.RangedRange;
+        if (RotateSpeed != null) RotateSpeed.Value = cfg.RotateSpeed;
         return Status.Success;
-    }
-
-    protected override void OnEnd()
-    {
     }
 }
 

@@ -39,7 +39,7 @@ namespace Arcatech.Usables.Effects
 
         public override bool Validate(EffectContext ctx)
         {
-            if (_stunConditions.statConditions.Count > 0)
+            if (!_stunConditions.IsEmpty)
             {
                 if (!ctx.Target.TryGetComponent(out EntityStatsComponent stats))
                 {

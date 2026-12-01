@@ -16,18 +16,20 @@ public partial class RotateTowardsAction : Action
 
     protected override Status OnStart()
     {
-        if (Agent.Value == null || Target.Value == null) return Status.Failure;
+        if (Agent?.Value == null || Target?.Value == null) return Status.Failure;
 
         return Status.Running;
     }
 
     protected override Status OnUpdate()
     {
+        if (Agent?.Value == null || Target?.Value == null) return Status.Failure;
         
         // Calculate direction to target
         Vector3 directionToTarget = (Target.Value.transform.position - Agent.Value.transform.position).normalized;
         
         directionToTarget.y = 0f;
+        if (directionToTarget.sqrMagnitude < 0.0001f) return Status.Success;
         directionToTarget = directionToTarget.normalized;
         
         // Calculate current forward direction

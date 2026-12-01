@@ -10,6 +10,7 @@ namespace Arcatech
         private readonly List<Surface> _surfaces = new();
         private readonly Bounds _box;
         private readonly Material _cutMaterial;
+        private readonly bool _fillBoxCuts;
 
         internal BoxFragmentMesh(Transform root, Vector3 center, Quaternion rotation, Vector3 size, Material cutMaterial)
         {
@@ -23,6 +24,8 @@ namespace Arcatech
                 if (filter.sharedMesh != null && filter.TryGetComponent<MeshRenderer>(out var renderer) && renderer.enabled)
                     CaptureSurface(filter, renderer.sharedMaterials, worldToBox * filter.transform.localToWorldMatrix);
             }
+
+            _fillBoxCuts = _surfaces.Count == 0 || CoversBoxFaces();
         }
 
         private void CaptureSurface(MeshFilter filter, Material[] materials, Matrix4x4 toBox)
@@ -129,18 +132,58 @@ namespace Arcatech
                 geometry.AddSubMesh(indices, surface.Material);
             }
 
-            var capIndices = new List<int>();
-            // Close the faces created by cuts through the collider volume.
-            for (int axis = 0; axis < 3; axis++)
+            // Full rectangular caps are appropriate for box-shaped meshes. On racks and
+            // shelves they would create solid faces across openings in the source model.
+            if (_fillBoxCuts)
             {
-                if (_surfaces.Count == 0 || !Mathf.Approximately(min[axis], boxMin[axis]))
-                    AddCap(geometry, capIndices, polygon, min, max, axis, false);
-                if (_surfaces.Count == 0 || !Mathf.Approximately(max[axis], boxMax[axis]))
-                    AddCap(geometry, capIndices, polygon, min, max, axis, true);
+                var capIndices = new List<int>();
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    if (_surfaces.Count == 0 || !Mathf.Approximately(min[axis], boxMin[axis]))
+                        AddCap(geometry, capIndices, polygon, min, max, axis, false);
+                    if (_surfaces.Count == 0 || !Mathf.Approximately(max[axis], boxMax[axis]))
+                        AddCap(geometry, capIndices, polygon, min, max, axis, true);
+                }
+                geometry.AddSubMesh(capIndices, _cutMaterial);
             }
 
-            geometry.AddSubMesh(capIndices, _cutMaterial);
-            return geometry.Build(out materials);
+            materials = System.Array.Empty<Material>();
+            return geometry.HasTriangles ? geometry.Build(out materials) : null;
+        }
+
+        private bool CoversBoxFaces()
+        {
+            var areas = new float[6];
+            var min = _box.min;
+            var max = _box.max;
+            var size = _box.size;
+            foreach (var surface in _surfaces)
+            {
+                for (int i = 0; i < surface.Indices.Length; i += 3)
+                {
+                    var a = surface.Vertices[surface.Indices[i]].Position;
+                    var b = surface.Vertices[surface.Indices[i + 1]].Position;
+                    var c = surface.Vertices[surface.Indices[i + 2]].Position;
+                    var projectedArea = Vector3.Cross(b - a, c - a) * 0.5f;
+                    for (int axis = 0; axis < 3; axis++)
+                    {
+                        float tolerance = size[axis] * 0.02f;
+                        float low = Mathf.Min(a[axis], Mathf.Min(b[axis], c[axis]));
+                        float high = Mathf.Max(a[axis], Mathf.Max(b[axis], c[axis]));
+                        if (low >= min[axis] - tolerance && high <= min[axis] + tolerance)
+                            areas[axis * 2] += Mathf.Abs(projectedArea[axis]);
+                        if (low >= max[axis] - tolerance && high <= max[axis] + tolerance)
+                            areas[axis * 2 + 1] += Mathf.Abs(projectedArea[axis]);
+                    }
+                }
+            }
+
+            for (int axis = 0; axis < 3; axis++)
+            {
+                float halfFaceArea = 0.5f * size[(axis + 1) % 3] * size[(axis + 2) % 3];
+                if (areas[axis * 2] < halfFaceArea || areas[axis * 2 + 1] < halfFaceArea) return false;
+            }
+            return true;
         }
 
         private static void Clip(List<Vertex> input, List<Vertex> output, int axis, float plane, float inward)
@@ -236,25 +279,31 @@ namespace Arcatech
             private readonly List<Material> _materials = new();
 
             public Geometry(Vector3 center) => _center = center;
+            public bool HasTriangles => _subMeshes.Count > 0;
 
             public void AddPolygon(List<Vertex> polygon, List<int> indices)
             {
                 if (polygon.Count < 3) return;
 
                 int start = _positions.Count;
+                int indexCount = indices.Count;
+                for (int i = 1; i < polygon.Count - 1; i++)
+                {
+                    var first = polygon[i].Position - polygon[0].Position;
+                    var second = polygon[i + 1].Position - polygon[0].Position;
+                    if (Vector3.Cross(first, second).sqrMagnitude == 0f) continue;
+                    indices.Add(start);
+                    indices.Add(start + i);
+                    indices.Add(start + i + 1);
+                }
+                if (indices.Count == indexCount) return;
+
                 foreach (var vertex in polygon)
                 {
                     _positions.Add(vertex.Position - _center);
                     _normals.Add(vertex.Normal.normalized);
                     _uvs.Add(vertex.Uv);
                     _colors.Add(vertex.Color);
-                }
-
-                for (int i = 1; i < polygon.Count - 1; i++)
-                {
-                    indices.Add(start);
-                    indices.Add(start + i);
-                    indices.Add(start + i + 1);
                 }
             }
 

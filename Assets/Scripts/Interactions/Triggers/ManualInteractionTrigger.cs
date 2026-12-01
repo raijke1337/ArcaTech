@@ -1,12 +1,13 @@
 ﻿using Arcatech.Managers;
 using Arcatech.Texts;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Arcatech.Interactions
 {
     public class ManualInteractionTrigger : InteractionTrigger, ITargetTooltip
     {
-        [Space, SerializeField] Description commandDescription;
+        [Space, SerializeField, FormerlySerializedAs("description")] Description commandDescription;
 
         public override void TriggerEntered(TriggerHitInfo triggerHitInfo)
         {
@@ -44,13 +45,13 @@ namespace Arcatech.Interactions
         #region ITargetTooltip
 
         public Description GetInfo => commandDescription;
+        public string TooltipBody => commandDescription != null ? commandDescription.Text : "{Interact}";
 
         // Пока идёт взаимодействие или объект "выключен" - подсказку не показываем.
         public bool CanShowTooltip =>
-            commandDescription != null &&
             isActiveAndEnabled &&
             interactableComponent != null &&
-            interactableComponent.IsAvailable;
+            interactableComponent.CanInteract;
 
         public Vector3 TooltipAnchor =>
             interactableComponent != null && interactableComponent.Entity != null && interactableComponent.Entity.EffectSpawn != null

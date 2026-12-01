@@ -105,7 +105,8 @@ public partial class RequestAttackTokenAction : Action
     {
         if (_succeeded || _participant == null || _coordinator == null) return;
         _coordinator.CancelRequest(_participant);
-        if (_granted) _coordinator.ReleaseToken(_participant, false);
+        if (_coordinator.HasToken(_participant, Category.Value))
+            _coordinator.ReleaseToken(_participant, false);
     }
 
     private bool InRange()

@@ -12,6 +12,7 @@ public partial class ActionIsAvailableCondition : Condition
 
     public override bool IsTrue()
     {
-        return Wrapper.Value.ActionAvailable(Action.Value);
+        var wrapper = Wrapper?.Value;
+        return wrapper != null && Action != null && wrapper.ActionAvailable(Action.Value);
     }
 }

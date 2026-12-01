@@ -31,7 +31,6 @@ GameObject:
   - component: {fileID: -172968951941476731}
   - component: {fileID: -2281744422382432745}
   - component: {fileID: -1964986680528136209}
-  - component: {fileID: 8943116983315701113}
   - component: {fileID: 8528722862445907844}
   - component: {fileID: 305671713140248637}
   - component: {fileID: 5125304463136380564}
@@ -56,7 +55,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2282247260871901939}
+  - {fileID: 5102703115630353036}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &3358253959190684131
@@ -246,6 +245,8 @@ MonoBehaviour:
   toKilledState: {fileID: 11400000, guid: aa806e69f163ab043a5541d5106fee78, type: 2}
   toKnockDown: {fileID: 0}
   toDamageInterrupt: {fileID: 0}
+  setDamageAnimationParameters: 0
+  onDeathPlaceholder: {fileID: 0}
 --- !u!114 &2570717753917066261
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -292,7 +293,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Interactions.InteractionComponent
   entity: {fileID: 493588014704688078}
-  dummyActivate: {fileID: 0}
+  animatedStates:
+    _serializedList: []
+  baseClips:
+    _serializedList: []
   _state: 0
 --- !u!114 &2844731426544529101
 MonoBehaviour:
@@ -466,19 +470,6 @@ MonoBehaviour:
   animator: {fileID: 0}
   data: {fileID: 0}
   combatGroup: undefined
---- !u!114 &8943116983315701113
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1748869539384168759}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f6a9024c18004c448809c70c6a6ed80e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Stats.DamageDrawerComponent
-  entity: {fileID: 493588014704688078}
 --- !u!114 &8528722862445907844
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -491,11 +482,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 86bfabcd908b4f72a920b64c1c949f70, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Stats.DamageFeedbackComponent
+  entity: {fileID: 493588014704688078}
+  HitstopDuration: 0.3
   playHitstop: 1
   playDamageFlash: 1
   damageFlashMaterial: {fileID: 2100000, guid: 2a8074d468d04d438bb93fb9bc87e518, type: 2}
-  damageFlashFrames: 4
   flashRenderers: []
+  drawDamageNumbers: 1
+  drawHealingNumbers: 1
 --- !u!114 &305671713140248637
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -511,17 +505,18 @@ MonoBehaviour:
   entity: {fileID: 493588014704688078}
   trigger: {fileID: 5125304463136380564}
   conditions:
-  - {fileID: 3691991534288245688}
+  - {fileID: 415472479359855665}
   preExecuteEffects: []
-  executor: {fileID: 7057987780975839337}
+  executor: {fileID: 4007966749501178342}
   duringExecuteEffects: []
   successEffects:
-  - {fileID: 0}
+  - {fileID: 3943759786621926012}
+  - {fileID: 4960430745959471066}
   failureEffects: []
   cancelEffects: []
   destroyAfterSuccess: 0
-  interactorAlignTransform: {fileID: 2282247260871901939}
-  alignInteractor: 1
+  interactorAlignTransform: {fileID: 0}
+  alignInteractor: 0
   disableInteractorCollisionDuringPlay: 1
   affectsInteractorState: 1
 --- !u!114 &5125304463136380564
@@ -536,13 +531,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d648679973b6421ba965c903fc77b17f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Interactions.ManualInteractionTrigger
-  triggerTrackerComponent: {fileID: 4633613834305153455}
+  triggerTrackerComponent: {fileID: 3989578481324423735}
   interactableComponent: {fileID: 305671713140248637}
   expirationTime: 0
   destroyAfterExpiry: 0
   triggerOnce: 1
   cooldown: 0
-  description: {fileID: 0}
+  commandDescription: {fileID: 11400000, guid: 8ce47f24d56a33d4ab6e8478ca1bffaf, type: 2}
 --- !u!114 &-7164475639072393987
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -556,7 +551,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.SaveSystem.EnemyProgress
   entity: {fileID: 493588014704688078}
---- !u!1001 &6875618518237365287
+--- !u!1001 &1613023561797431663
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -564,77 +559,77 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 7507394785724001239}
     m_Modifications:
-    - target: {fileID: 4667753791330846420, guid: b224abb21f3931d42868859b2def7b30,
+    - target: {fileID: 2117012668974984817, guid: 3459e22e3f1b37a4f87af424e641fc1b,
+        type: 3}
+      propertyPath: m_Name
+      value: FinisherArea
+      objectReference: {fileID: 0}
+    - target: {fileID: 3358929209950919213, guid: 3459e22e3f1b37a4f87af424e641fc1b,
+        type: 3}
+      propertyPath: profile
+      value: 
+      objectReference: {fileID: 11400000, guid: 0da6ebf3974de7444b50e35952838744,
+        type: 2}
+    - target: {fileID: 5814970725456964579, guid: 3459e22e3f1b37a4f87af424e641fc1b,
         type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4667753791330846420, guid: b224abb21f3931d42868859b2def7b30,
+    - target: {fileID: 5814970725456964579, guid: 3459e22e3f1b37a4f87af424e641fc1b,
         type: 3}
       propertyPath: m_LocalPosition.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4667753791330846420, guid: b224abb21f3931d42868859b2def7b30,
+    - target: {fileID: 5814970725456964579, guid: 3459e22e3f1b37a4f87af424e641fc1b,
         type: 3}
       propertyPath: m_LocalPosition.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4667753791330846420, guid: b224abb21f3931d42868859b2def7b30,
+    - target: {fileID: 5814970725456964579, guid: 3459e22e3f1b37a4f87af424e641fc1b,
         type: 3}
       propertyPath: m_LocalRotation.w
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 4667753791330846420, guid: b224abb21f3931d42868859b2def7b30,
+    - target: {fileID: 5814970725456964579, guid: 3459e22e3f1b37a4f87af424e641fc1b,
         type: 3}
       propertyPath: m_LocalRotation.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4667753791330846420, guid: b224abb21f3931d42868859b2def7b30,
+    - target: {fileID: 5814970725456964579, guid: 3459e22e3f1b37a4f87af424e641fc1b,
         type: 3}
       propertyPath: m_LocalRotation.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4667753791330846420, guid: b224abb21f3931d42868859b2def7b30,
+    - target: {fileID: 5814970725456964579, guid: 3459e22e3f1b37a4f87af424e641fc1b,
         type: 3}
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4667753791330846420, guid: b224abb21f3931d42868859b2def7b30,
+    - target: {fileID: 5814970725456964579, guid: 3459e22e3f1b37a4f87af424e641fc1b,
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4667753791330846420, guid: b224abb21f3931d42868859b2def7b30,
+    - target: {fileID: 5814970725456964579, guid: 3459e22e3f1b37a4f87af424e641fc1b,
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4667753791330846420, guid: b224abb21f3931d42868859b2def7b30,
+    - target: {fileID: 5814970725456964579, guid: 3459e22e3f1b37a4f87af424e641fc1b,
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4777703419411058713, guid: b224abb21f3931d42868859b2def7b30,
-        type: 3}
-      propertyPath: m_Name
-      value: UnitFinisher
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: b224abb21f3931d42868859b2def7b30, type: 3}
---- !u!4 &2282247260871901939 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4667753791330846420, guid: b224abb21f3931d42868859b2def7b30,
-    type: 3}
-  m_PrefabInstance: {fileID: 6875618518237365287}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &3691991534288245688 stripped
+  m_SourcePrefab: {fileID: 100100000, guid: 3459e22e3f1b37a4f87af424e641fc1b, type: 3}
+--- !u!114 &415472479359855665 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7806862549573621663, guid: b224abb21f3931d42868859b2def7b30,
+  m_CorrespondingSourceObject: {fileID: 1415980103220108638, guid: 3459e22e3f1b37a4f87af424e641fc1b,
     type: 3}
-  m_PrefabInstance: {fileID: 6875618518237365287}
+  m_PrefabInstance: {fileID: 1613023561797431663}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -642,11 +637,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15136229dc9044ebb2335fb58de689c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Interactions.StatusInteractionCondition
---- !u!114 &4633613834305153455 stripped
+--- !u!114 &3943759786621926012 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2244760355353587080, guid: b224abb21f3931d42868859b2def7b30,
+  m_CorrespondingSourceObject: {fileID: 2367082248875051795, guid: 3459e22e3f1b37a4f87af424e641fc1b,
     type: 3}
-  m_PrefabInstance: {fileID: 6875618518237365287}
+  m_PrefabInstance: {fileID: 1613023561797431663}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4576d274f70943841aa5bd731b925574, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Interactions.ActionResultEffect
+--- !u!114 &3989578481324423735 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2395712827611876184, guid: 3459e22e3f1b37a4f87af424e641fc1b,
+    type: 3}
+  m_PrefabInstance: {fileID: 1613023561797431663}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -654,11 +661,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9552d5b93bf38ad4c9a26806c62092d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Triggers.TriggerTrackerComponent
---- !u!114 &7057987780975839337 stripped
+--- !u!114 &4007966749501178342 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 4510382381135170638, guid: b224abb21f3931d42868859b2def7b30,
+  m_CorrespondingSourceObject: {fileID: 2449312664122110089, guid: 3459e22e3f1b37a4f87af424e641fc1b,
     type: 3}
-  m_PrefabInstance: {fileID: 6875618518237365287}
+  m_PrefabInstance: {fileID: 1613023561797431663}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -666,3 +673,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16a3a605a9a14f7a89a03eae179ce6dd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CompleteAnimationStateExecutor
+--- !u!114 &4960430745959471066 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5959494969043609269, guid: 3459e22e3f1b37a4f87af424e641fc1b,
+    type: 3}
+  m_PrefabInstance: {fileID: 1613023561797431663}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4576d274f70943841aa5bd731b925574, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Interactions.ActionResultEffect
+--- !u!4 &5102703115630353036 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5814970725456964579, guid: 3459e22e3f1b37a4f87af424e641fc1b,
+    type: 3}
+  m_PrefabInstance: {fileID: 1613023561797431663}
+  m_PrefabAsset: {fileID: 0}

@@ -198,7 +198,7 @@ namespace Arcatech.Interactions
         {
             _active = null;
             activeProfile = null;
-            RefreshTarget();
+            RefreshTarget(refreshProfile: true);
             State = InteractionState.Idle;
         }
 
@@ -206,9 +206,11 @@ namespace Arcatech.Interactions
         public bool CanDoUnitCommand(UnitCommand command, out string info)
         {
             info = "Interaction";
-            if (command.Type == UnitActionType.Use)
-                return State == InteractionState.Idle && _target != null && _target.IsAvailable;
-            return true;
+            if (command.Type != UnitActionType.Use) return true;
+            if (State != InteractionState.Idle || _active != null) return false;
+
+            RefreshTarget();
+            return _target != null;
         }
 
         public void PrepareCommand(UnitCommand command)
@@ -230,14 +232,14 @@ namespace Arcatech.Interactions
             }
 
             // Ветка 1: отмена текущего активного взаимодействия
-            if (_active != null && _active == _target)
+            if (_active != null)
             {
-                _active.CancelInteraction();
+                if (_active == _target) _active.CancelInteraction();
                 return;
             }
 
             // Ветка 2: старт нового взаимодействия
-            if (_target != null && _target.IsAvailable)
+            if (_target != null && _target.CanInteract)
             {
                 State = InteractionState.Starting;
                 var ctx = new InteractionContext
@@ -263,7 +265,7 @@ namespace Arcatech.Interactions
             if (interactable == null || !interactable.isActiveAndEnabled || _inRange.Contains(interactable)) return;
             _inRange.Add(interactable);
             interactable.Disabled += UnregisterInteractive;
-            RefreshTarget();
+            RefreshIdleTarget();
         }
 
         public void UnregisterInteractive(InteractableComponent interactable)
@@ -274,13 +276,24 @@ namespace Arcatech.Interactions
 
             if (_active == interactable && !interactable.IsAvailable)
                 interactable.CancelInteraction();
-            RefreshTarget();
+            if (_target == interactable) _target = null;
+            RefreshIdleTarget();
+            RefreshAnimationProfile();
         }
 
-        private void RefreshTarget()
+        private void Update() => RefreshIdleTarget();
+
+        private void RefreshIdleTarget()
+        {
+            if (State == InteractionState.Idle && _active == null) RefreshTarget();
+        }
+
+        private void RefreshTarget(bool refreshProfile = false)
         {
             _inRange.RemoveAll(x => x == null);
-            _target = _inRange.Count > 0 ? _inRange[0] : null;
+            var next = _inRange.Find(x => x.CanInteract);
+            if (ReferenceEquals(_target, next) && !refreshProfile) return;
+            _target = next;
             RefreshAnimationProfile();
         }
 
@@ -295,6 +308,6 @@ namespace Arcatech.Interactions
         /// <summary>
         /// for idle interact state transition. Like "thinking" near a console.
         /// </summary>
-        public bool HasValidTarget => (_target != null && _target.isActiveAndEnabled) || _active is not null;
+        public bool HasValidTarget => _active != null || (_target != null && _target.CanInteract);
     }
 }

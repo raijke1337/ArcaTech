@@ -30,6 +30,8 @@ namespace Arcatech.Levels
         private bool _fadeOutStarted;
         private float _fadeOutTime;
         private static readonly int FadeAmountId = Shader.PropertyToID("_FadeAmount");
+        private static readonly HashSet<LevelBlockComponent> FogBlocks = new();
+        private static readonly Bounds FogLocalBounds = new(Vector3.zero, Vector3.one);
         private MaterialPropertyBlock _fogProperties;
 
         private static Mesh _inwardCubeMesh;
@@ -59,6 +61,8 @@ namespace Arcatech.Levels
                 else
                     Debug.LogWarning($"Fog of war supports BoxCollider bounds only. Unsupported bounds: {trigger.name}.", trigger);
             }
+
+            if (!_explored && _fogVolumes.Count > 0) FogBlocks.Add(this);
         }
 
         private void Start()
@@ -76,24 +80,15 @@ namespace Arcatech.Levels
             foreach (var volume in _fogVolumes)
             {
                 if (volume == null || !volume.activeSelf) continue;
-                var renderer = volume.GetComponent<MeshRenderer>();
-                if (renderer == null) continue;
-                renderer.GetPropertyBlock(_fogProperties);
-                _fogProperties.SetFloat(FadeAmountId, fade);
-                renderer.SetPropertyBlock(_fogProperties);
+                SetFogFade(volume, fade);
             }
 
-            if (fade >= 1f)
-            {
-                _fadeOutStarted = false;
-                foreach (var volume in _fogVolumes)
-                    if (volume != null)
-                        volume.SetActive(false);
-            }
+            if (fade >= 1f) ApplyExploredState();
         }
 
         private void OnDisable()
         {
+            FogBlocks.Remove(this);
             LevelProgressController.TryGetInstance()?.Unregister(this);
 
             foreach (var trigger in roomTriggers)
@@ -104,6 +99,40 @@ namespace Arcatech.Levels
                 if (volume != null)
                     Destroy(volume);
             _fogVolumes.Clear();
+        }
+
+        internal static float LimitTooltipRay(Ray ray, float maxDistance)
+        {
+            foreach (var block in FogBlocks)
+            {
+                foreach (var volume in block._fogVolumes)
+                {
+                    if (volume == null || !volume.activeInHierarchy) continue;
+
+                    var worldToLocal = volume.transform.worldToLocalMatrix;
+                    var localOrigin = worldToLocal.MultiplyPoint3x4(ray.origin);
+                    var localDirection = worldToLocal.MultiplyVector(ray.direction);
+                    var localUnitsPerWorldUnit = localDirection.magnitude;
+                    if (localUnitsPerWorldUnit <= 0f) continue;
+                    if (FogLocalBounds.Contains(localOrigin)) return 0f;
+
+                    // Считаем пересечение с кубом тумана в его локальных координатах.
+                    var localRay = new Ray(localOrigin, localDirection / localUnitsPerWorldUnit);
+                    if (FogLocalBounds.IntersectRay(localRay, out float localDistance))
+                        maxDistance = Mathf.Min(maxDistance, localDistance / localUnitsPerWorldUnit);
+                }
+            }
+
+            return maxDistance;
+        }
+
+        private void SetFogFade(GameObject volume, float fade)
+        {
+            var renderer = volume.GetComponent<MeshRenderer>();
+            if (renderer == null) return;
+            renderer.GetPropertyBlock(_fogProperties);
+            _fogProperties.SetFloat(FadeAmountId, fade);
+            renderer.SetPropertyBlock(_fogProperties);
         }
 
         private void CreateFogVolume(BoxCollider bounds)
@@ -209,6 +238,7 @@ namespace Arcatech.Levels
         {
             _explored = true;
             _fadeOutStarted = false;
+            FogBlocks.Remove(this);
             foreach (var volume in _fogVolumes)
                 if (volume != null)
                     volume.SetActive(false);
@@ -217,9 +247,15 @@ namespace Arcatech.Levels
         private void ApplyUnexploredState()
         {
             _explored = false;
+            _fadeOutStarted = false;
+            _fadeOutTime = 0f;
             foreach (var volume in _fogVolumes)
-                if (volume != null)
-                    volume.SetActive(true);
+            {
+                if (volume == null) continue;
+                SetFogFade(volume, 0f);
+                volume.SetActive(true);
+            }
+            if (isActiveAndEnabled && _fogVolumes.Count > 0) FogBlocks.Add(this);
         }
 
 #if UNITY_EDITOR

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Arcatech.Interactions;
+using Arcatech.Levels;
 using Arcatech.Units.Control;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -159,8 +160,12 @@ namespace Arcatech.UI
             if (_camera == null) return Trace("нет Camera.main");
 
             Ray ray = _camera.ScreenPointToRay(pointer);
-            int count = Physics.RaycastNonAlloc(ray, _hits, maxDistance, raycastMask | hoverTriggerLayers,
+            float visibleDistance = LevelBlockComponent.LimitTooltipRay(ray, maxDistance);
+            if (visibleDistance <= 0f) return Trace("луч начинается внутри тумана");
+
+            int count = Physics.RaycastNonAlloc(ray, _hits, visibleDistance, raycastMask | hoverTriggerLayers,
                 QueryTriggerInteraction.Collide);
+            if (count == 0 && visibleDistance < maxDistance) return Trace("перекрыто туманом");
             if (count == 0) return Trace("луч ничего не задел");
 
             Array.Sort(_hits, 0, count, ByDistance);
@@ -185,7 +190,7 @@ namespace Arcatech.UI
                 }
 
                 if (target != null && debugLog)
-                    Trace($"{col.name}: подсказка есть, но CanShowTooltip = false (объект недоступен/занят/нет Description)");
+                    Trace($"{col.name}: подсказка есть, но CanShowTooltip = false");
 
                 if (isTrigger) continue;
 

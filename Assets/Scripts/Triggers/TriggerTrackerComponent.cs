@@ -217,11 +217,9 @@ namespace Arcatech.Triggers
                 case StateMachineNotifyType.NoNotify:
                     break;
                 case StateMachineNotifyType.Starting:
-                    // show a red quad inside the lower bounds area (danger zone warning)
                     ShowAttackWarning();
                     break;
                 case StateMachineNotifyType.Use:
-                    // hide the quad
                     HideAttackWarning();
                     break;
                 case StateMachineNotifyType.EndUse:
@@ -237,10 +235,14 @@ namespace Arcatech.Triggers
 
         #region warning
 
+        private const int WarningCircleSegments = 48;
+        private const int DefaultFloorMask = 1 << 0; // Встроенный слой Default.
+
         private GameObject _attackWarningObject;
         private LineRenderer _attackWarningLine;
         private Material _attackWarningMaterial;
         private Tween _attackWarningTween;
+        private Vector3[] _warningCirclePositions;
         private float _warningAlpha;
 
         private static readonly int ColorID = Shader.PropertyToID("_Color");
@@ -268,8 +270,7 @@ namespace Arcatech.Triggers
 
             _attackWarningLine = _attackWarningObject.AddComponent<LineRenderer>();
             _attackWarningLine.useWorldSpace = true;
-            _attackWarningLine.loop = true; // замыкаем контур в прямоугольник
-            _attackWarningLine.positionCount = 4;
+            _attackWarningLine.loop = true;
             _attackWarningLine.widthMultiplier = _warningLineWidth;
             _attackWarningLine.numCornerVertices = 2;
             _attackWarningLine.numCapVertices = 2;
@@ -311,17 +312,64 @@ namespace Arcatech.Triggers
         {
             if (triggerCollider == null || _attackWarningLine == null) return;
 
+            if (triggerCollider is SphereCollider sphere)
+            {
+                var scale = sphere.transform.lossyScale;
+                var radius = sphere.radius * Mathf.Max(Mathf.Abs(scale.x),
+                    Mathf.Max(Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+                UpdateAttackWarningCircle(sphere.transform.TransformPoint(sphere.center), radius);
+                return;
+            }
+
+            if (triggerCollider is CapsuleCollider capsule)
+            {
+                var scale = capsule.transform.lossyScale;
+                // Радиус капсулы масштабируется по осям поперёк её длины.
+                var radialScale = capsule.direction switch
+                {
+                    0 => Mathf.Max(Mathf.Abs(scale.y), Mathf.Abs(scale.z)),
+                    1 => Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z)),
+                    _ => Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y))
+                };
+                UpdateAttackWarningCircle(capsule.transform.TransformPoint(capsule.center),
+                    capsule.radius * radialScale);
+                return;
+            }
+
             var bounds = triggerCollider.bounds;
             var floorY = bounds.min.y + _warningFloorOffset;
             var center = bounds.center;
             var halfX = bounds.extents.x;
             var halfZ = bounds.extents.z;
 
+            _attackWarningLine.positionCount = 4;
             _attackWarningLine.SetPosition(0, new Vector3(center.x - halfX, floorY, center.z - halfZ));
             _attackWarningLine.SetPosition(1, new Vector3(center.x + halfX, floorY, center.z - halfZ));
             _attackWarningLine.SetPosition(2, new Vector3(center.x + halfX, floorY, center.z + halfZ));
             _attackWarningLine.SetPosition(3, new Vector3(center.x - halfX, floorY, center.z + halfZ));
         }
+
+        private void UpdateAttackWarningCircle(Vector3 center, float radius)
+        {
+            var floorMask = DefaultFloorMask | TriggerLayerUtility.InvalidMask.value;
+            var floorY = Physics.Raycast(center, Vector3.down, out var floorHit, Mathf.Infinity, floorMask,
+                QueryTriggerInteraction.Ignore)
+                ? floorHit.point.y
+                : triggerCollider.bounds.min.y;
+            floorY += _warningFloorOffset;
+
+            _warningCirclePositions ??= new Vector3[WarningCircleSegments];
+            for (var i = 0; i < _warningCirclePositions.Length; i++)
+            {
+                var angle = i * (2f * Mathf.PI / WarningCircleSegments);
+                _warningCirclePositions[i] = new Vector3(center.x + Mathf.Cos(angle) * radius,
+                    floorY, center.z + Mathf.Sin(angle) * radius);
+            }
+
+            _attackWarningLine.positionCount = _warningCirclePositions.Length;
+            _attackWarningLine.SetPositions(_warningCirclePositions);
+        }
+
         public void ShowAttackWarning(bool immediate = false)
         {
             EnsureAttackWarningVisual();

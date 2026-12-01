@@ -180,6 +180,7 @@ namespace Arcatech
             Vector3 carryVelocity)
         {
             var mesh = geometry.Build(bounds, out var materials);
+            if (mesh == null) return;
             var fragment = new GameObject($"{gameObject.name} Fragment");
             Destroy(fragment, fragmentLifetime);
             if (fragment.scene != gameObject.scene)

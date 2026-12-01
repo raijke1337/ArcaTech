@@ -14,6 +14,8 @@ public partial class UnitHasEffectActive : Condition
 
     public override bool IsTrue()
     {
-        return Wrapper.Value.HasEffect(EffectID.Value) == Active.Value;
+        var wrapper = Wrapper?.Value;
+        return wrapper != null && !string.IsNullOrEmpty(EffectID?.Value) &&
+               Active != null && wrapper.HasEffect(EffectID.Value) == Active.Value;
     }
 }

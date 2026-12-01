@@ -12,9 +12,7 @@ using Action = Unity.Behavior.Action;
 /// идёт во внутреннее кольцо, остальные ждут во внешнем. Работает постоянно (Running),
 /// ставится в отдельную ветку Parallel вместо Chase Transform / Navigate To Target.
 /// Паузу навигации не трогает (кроме старта): её ставят ветки атак.
-/// Пока враг атакует (Request вернул Success, Release ещё не вызван), он стоит на месте
-/// и поворачивается к цели: машина состояний снимает паузу агента между ударами,
-/// и без этого враг уходил бы к слоту посреди серии.
+/// Вблизи колец движется лицом к цели. Во время атаки поворотом управляет ветка атаки.
 /// Без координатора или без слота ведёт себя как преследование цели.
 /// </summary>
 [Serializable, GeneratePropertyBag]
@@ -29,10 +27,10 @@ public partial class MoveToEngagementSlotAction : Action
     [SerializeReference] public BlackboardVariable<Transform> Target;
     [SerializeReference] public BlackboardVariable<float> StoppingDistance = new(0.3f);
 
-    /// <summary>Поворачиваться к цели, стоя в слоте.</summary>
+    /// <summary>Смотреть на цель при манёвре в боевом кольце и в ожидании.</summary>
     [SerializeReference] public BlackboardVariable<bool> FaceTarget = new(true);
 
-    /// <summary>&gt; 0 — своя скорость (например $CombatMS Боилера), иначе скорость из wrapper.</summary>
+    /// <summary>&gt; 0 — явная скорость, иначе текущая скорость из wrapper.</summary>
     [SerializeReference] public BlackboardVariable<float> SpeedOverride = new(0f);
 
     private const float RepathThreshold = 0.35f;
@@ -43,6 +41,7 @@ public partial class MoveToEngagementSlotAction : Action
     private CombatCoordinator _coordinator;
     private Vector3 _lastDestination;
     private bool _hasDestination;
+    private bool _facingSlotTarget;
 
     protected override Status OnStart()
     {
@@ -81,12 +80,17 @@ public partial class MoveToEngagementSlotAction : Action
         if (_nav == null || !_nav.enabled || !_nav.isOnNavMesh) return Status.Failure;
         var target = Target.Value;
         if (target == null) return Status.Failure;
-        if (_wrapper != null && _wrapper.ImpulseActive) return Status.Running; // агентом рулит ImpulseApplier
+        if (_wrapper != null && _wrapper.ImpulseActive)
+        {
+            SetSlotFacing(false);
+            return Status.Running;
+        }
 
         _participant.NotifySlotRequested();
 
         if (_participant.IsCommitted)
         {
+            SetSlotFacing(false);
             if (_nav.hasPath) _nav.ResetPath();
             _hasDestination = false;
             return Status.Running;   // без Face: целится только Rotate towards в графе
@@ -97,7 +101,8 @@ public partial class MoveToEngagementSlotAction : Action
             : _wrapper != null ? _wrapper.CurrentMoveSpeed : _nav.speed;
 
         Vector3 destination;
-        if (_coordinator != null && _participant.HasSlot)
+        bool hasSlot = _coordinator != null && _participant.HasSlot;
+        if (hasSlot)
         {
             destination = _participant.SlotPosition;
             _nav.stoppingDistance = StoppingDistance.Value;
@@ -116,28 +121,49 @@ public partial class MoveToEngagementSlotAction : Action
             _hasDestination = true;
         }
 
-        if (FaceTarget.Value) FaceWhenIdle(target);
+        UpdateFacing(target, hasSlot);
         return Status.Running;
     }
 
-    private void FaceWhenIdle(Transform target)
+    protected override void OnEnd() => SetSlotFacing(false);
+
+    private void UpdateFacing(Transform target, bool hasSlot)
     {
-        if (_nav.isStopped || (_wrapper != null && _wrapper.BehaviorHold) || !_nav.updateRotation || _nav.pathPending) return;
-        if (_nav.velocity.sqrMagnitude > 0.04f) return;
+        if (!FaceTarget.Value || _nav.isStopped || !_nav.updatePosition ||
+            (_wrapper != null && (_wrapper.BehaviorHold || _wrapper.UseRootMotion)))
+        {
+            SetSlotFacing(false);
+            return;
+        }
 
-        Face(target);
-    }
+        if (!_facingSlotTarget && !_nav.updateRotation) return;
 
-    private void Face(Transform target)
-    {
-        if (!_nav.updateRotation) return; // root motion: поворотом управляет анимация
+        var toTarget = target.position - _nav.transform.position;
+        toTarget.y = 0f;
+        bool faceWhileMoving = false;
+        if (hasSlot)
+        {
+            var rings = _coordinator.Config;
+            float range = Mathf.Max(rings.InnerRadius, rings.OuterRadius) + rings.NavSampleRadius + _nav.stoppingDistance;
+            // Запас при выходе не даёт переключать поворот каждый кадр на границе кольца.
+            if (_facingSlotTarget) range += _nav.radius;
+            faceWhileMoving = toTarget.sqrMagnitude <= range * range;
+        }
 
-        Vector3 to = target.position - _nav.transform.position;
-        to.y = 0f;
-        if (to.sqrMagnitude < 0.01f) return;
+        SetSlotFacing(faceWhileMoving);
+        if (!faceWhileMoving && (_nav.pathPending || _nav.velocity.sqrMagnitude > 0.04f)) return;
+        if (toTarget.sqrMagnitude < 0.01f) return;
 
         float speed = _wrapper != null && _wrapper.Config != null ? _wrapper.Config.RotateSpeed : 120f;
         var t = _nav.transform;
-        t.rotation = Quaternion.RotateTowards(t.rotation, Quaternion.LookRotation(to), speed * Time.deltaTime);
+        t.rotation = Quaternion.RotateTowards(t.rotation, Quaternion.LookRotation(toTarget), speed * Time.deltaTime);
+    }
+
+    private void SetSlotFacing(bool active)
+    {
+        if (_facingSlotTarget == active) return;
+        _facingSlotTarget = active;
+        if (_wrapper != null) _wrapper.SetManualNavigationRotation(active);
+        else if (_nav != null) _nav.updateRotation = !active && _nav.updatePosition;
     }
 }
