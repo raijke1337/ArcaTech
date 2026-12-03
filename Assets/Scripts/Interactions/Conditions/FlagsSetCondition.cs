@@ -10,6 +10,19 @@ namespace Arcatech.Interactions
     {
         [SerializeField] private List<ObjectiveFlagSO> flags;
 
+        public override bool IsSatisfied(BaseGameEntityComponent target)
+        {
+            bool allSet = true;
+            foreach 
+                (var f in flags)
+                if (f == null || !f.IsSet)
+                {
+                    allSet = false; 
+                    break;
+                }
+            return allSet;
+        }
+
         public override void Check(InteractionContext ctx, UnityAction<InteractionState> callback)
         {
             bool allSet = true;

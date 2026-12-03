@@ -26,9 +26,19 @@ namespace Arcatech.Interactions
             return false;
         }
 
+        public override bool IsSatisfied(BaseGameEntityComponent target)
+        {
+            if (target.TryGetComponent(out EntityInventoryComponent inventory))
+            {
+                return inventory.HasItem(itemNeeded,itemsConsumed);
+            }
+            return false;
+        }
+
         public override void Check(InteractionContext ctx, UnityAction<InteractionState> callback)
         {
             callback.Invoke(Check(ctx) ? InteractionState.Success : InteractionState.Failure);
         }
+        
     }
 }

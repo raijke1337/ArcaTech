@@ -185,6 +185,7 @@ namespace Arcatech.Units
             }
         }
 
+        public bool HasItem(ItemSO what, int amount)=> _model.HasItem(what, amount);
         public bool TryUseItem(ItemSO what, int amount)
         {
             if (amount == 0)

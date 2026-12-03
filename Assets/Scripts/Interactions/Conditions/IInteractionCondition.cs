@@ -16,7 +16,7 @@ namespace Arcatech.Interactions
         public bool AffectsAvailability => affectsAvailability;
 
         /// <summary>Проверка при наведении и выборе цели. Должна быть без побочных эффектов.</summary>
-        public virtual bool IsSatisfied(BaseGameEntityComponent target) => true;
+        public abstract bool IsSatisfied(BaseGameEntityComponent target);
 
         /// <summary>
         /// Запускает проверку условия. Callback ОБЯЗАН быть вызван ровно один раз —
