@@ -220,7 +220,7 @@ namespace Arcatech.Levels
             if (_entitiesInside.Remove(entity) && _entitiesInside.Count == 0)
                 RoomHasPlayerEvent.Invoke(this, false);
         }
-        [SerializeField, HideInInspector] private string savedItemID;
+        [SerializeField, ReadOnlyText] private string savedItemID;
         public string SavedItemID => string.IsNullOrWhiteSpace(savedItemID) ? name : savedItemID;
         public string Name => name;
         public ProgressItemKind Kind => ProgressItemKind.Room;
@@ -263,6 +263,11 @@ namespace Arcatech.Levels
         {
             if (string.IsNullOrWhiteSpace(savedItemID))
                 savedItemID = System.Guid.NewGuid().ToString("N");
+        }
+
+        public void ResetGuid()
+        {
+            savedItemID = System.Guid.NewGuid().ToString("N");
         }
 #endif
     }

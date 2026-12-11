@@ -1,3 +1,4 @@
+using Arcatech.Levels;
 using UnityEngine;
 using UnityEditor;
 using UnityEngine.SceneManagement;
@@ -62,6 +63,13 @@ public class EntityIDResetWindow : EditorWindow
                 EditorUtility.SetDirty(entityID);
                 resetCount++;
             }
+        }
+
+        var blocks = FindObjectsByType<LevelBlockComponent>();
+        foreach (var block in blocks)
+        {
+            block.ResetGuid();
+            resetCount++;
         }
 
         // Помечаем сцену как измененную, чтобы Unity попросила сохранить проект при закрытии
