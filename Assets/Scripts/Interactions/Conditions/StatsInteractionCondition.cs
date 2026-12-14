@@ -6,22 +6,29 @@ namespace Arcatech.Interactions
 {
     public class StatsInteractionCondition : InteractionCondition
     {
-        
-        [SerializeField] private ConditionGroup condtForTarget;
-        bool Check(InteractionContext ctx)
+        private enum StatsOwner
         {
-            if (!ctx.Target.TryGetComponent(out EntityStatsComponent stats)) return false;
-            return stats.CheckStatsConditionGroup(condtForTarget);
+            Target = 0,
+            Interactor = 1
         }
+
+        [SerializeField, Tooltip("Interactor stats are checked when the interaction starts.")]
+        private StatsOwner statsOwner = StatsOwner.Target;
+        [SerializeField] private ConditionGroup condtForTarget;
 
         public override bool IsSatisfied(BaseGameEntityComponent target)
         {
-            return target.TryGetComponent(out EntityStatsComponent stats);
+            // The availability check only receives the target, so defer interactor checks until activation.
+            return statsOwner == StatsOwner.Interactor ||
+                   (target && target.TryGetComponent(out EntityStatsComponent _));
         }
 
         public override void Check(InteractionContext ctx, UnityAction<InteractionState> callback)
         {
-            callback.Invoke(Check(ctx) ? InteractionState.Success : InteractionState.Failure);
+            var entity = statsOwner == StatsOwner.Interactor ? ctx.Interactor?.Entity : ctx.Target;
+            bool passed = entity && entity.TryGetComponent(out EntityStatsComponent stats) &&
+                          stats.CheckStatsConditionGroup(condtForTarget);
+            callback.Invoke(passed ? InteractionState.Success : InteractionState.Failure);
         }
     }
 }

@@ -31,6 +31,7 @@ namespace Arcatech.Triggers
         // Доступ для наследников (например, AdvancedTriggerTracker) без расширения
         // публичного API самого компонента.
         protected Collider TriggerCollider => triggerCollider;
+        internal bool SupportsAreaCast => triggerCollider is BoxCollider;
           
         protected int ReceiverCount => _receivers.Count;
 

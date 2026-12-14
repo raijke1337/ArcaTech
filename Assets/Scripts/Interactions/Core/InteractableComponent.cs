@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Arcatech.SaveSystem;
+using ECM2;
 using KBCore.Refs;
 using Unity.U2D.Physics;
 using UnityEngine;
@@ -43,10 +44,14 @@ namespace Arcatech.Interactions
         [SerializeField] private Transform interactorAlignTransform;
         [SerializeField] private bool alignInteractor = false;
         [SerializeField] private bool disableInteractorCollisionDuringPlay = true;
+        [Tooltip("Solid collider ignored by ECM2. Defaults to the collider on this GameObject.")]
+        [SerializeField] private Collider interactorCollisionToIgnore;
 
 
         private bool _colliderWasTrigger;
         private Collider _alignedCollider;
+        private InteractionCollisionIgnore _collisionIgnore;
+        private Collider _ignoredCollider;
         private InteractionCondition _currentCondition;
         private bool _isExecuting;
         private InteractionContext _currentCtx;
@@ -385,22 +390,51 @@ namespace Arcatech.Interactions
             if (!alignInteractor || interactorAlignTransform == null) return;
             if (ctx?.Interactor?.Entity == null) return;
 
-            var entityTf = ctx.Interactor.Entity.transform;
-            entityTf.SetPositionAndRotation(
+            var interactorEntity = ctx.Interactor.Entity;
+            if (disableInteractorCollisionDuringPlay)
+            {
+                if (interactorEntity.TryGetComponent(out CharacterMovement movement))
+                {
+                    IgnoreStationCollider(movement);
+                    movement.SetPositionAndRotation(interactorAlignTransform.position, interactorAlignTransform.rotation);
+                    return;
+                }
+
+                if (interactorEntity.TryGetComponent(out Collider col))
+                {
+                    _alignedCollider = col;
+                    _colliderWasTrigger = col.isTrigger;
+                    col.isTrigger = true;
+                }
+            }
+
+            interactorEntity.transform.SetPositionAndRotation(
                 interactorAlignTransform.position,
                 interactorAlignTransform.rotation);
+        }
 
-            if (disableInteractorCollisionDuringPlay &&
-                ctx.Interactor.Entity.TryGetComponent(out Collider col))
-            {
-                _alignedCollider = col;
-                _colliderWasTrigger = col.isTrigger;
-                col.isTrigger = true;
-            }
+        private void IgnoreStationCollider(CharacterMovement movement)
+        {
+            var stationCollider = interactorCollisionToIgnore != null
+                ? interactorCollisionToIgnore
+                : GetComponent<Collider>();
+            if (stationCollider == null || stationCollider.isTrigger) return;
+
+            if (!movement.TryGetComponent(out _collisionIgnore))
+                _collisionIgnore = movement.gameObject.AddComponent<InteractionCollisionIgnore>();
+
+            _ignoredCollider = stationCollider;
+            _collisionIgnore.BeginIgnoring(stationCollider);
         }
 
         private void RestoreInteractorCollision()
         {
+            if (_collisionIgnore != null)
+                _collisionIgnore.EndInteraction(_ignoredCollider);
+
+            _collisionIgnore = null;
+            _ignoredCollider = null;
+
             if (_alignedCollider != null)
             {
                 _alignedCollider.isTrigger = _colliderWasTrigger;

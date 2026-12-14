@@ -11,7 +11,7 @@ PrefabInstance:
     - target: {fileID: 28529242307367957, guid: 960d084ebf5ef9e4c8fec2ff0cbc3a2c,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.5
+      value: -0.5
       objectReference: {fileID: 0}
     - target: {fileID: 28529242307367957, guid: 960d084ebf5ef9e4c8fec2ff0cbc3a2c,
         type: 3}
@@ -21,7 +21,7 @@ PrefabInstance:
     - target: {fileID: 28529242307367957, guid: 960d084ebf5ef9e4c8fec2ff0cbc3a2c,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: 0.0000028014183
       objectReference: {fileID: 0}
     - target: {fileID: 28529242307367957, guid: 960d084ebf5ef9e4c8fec2ff0cbc3a2c,
         type: 3}
@@ -85,7 +85,7 @@ PrefabInstance:
     - target: {fileID: 28529242307367957, guid: 960d084ebf5ef9e4c8fec2ff0cbc3a2c,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.5
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 28529242307367957, guid: 960d084ebf5ef9e4c8fec2ff0cbc3a2c,
         type: 3}
@@ -95,7 +95,7 @@ PrefabInstance:
     - target: {fileID: 28529242307367957, guid: 960d084ebf5ef9e4c8fec2ff0cbc3a2c,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: -0.0000008940697
       objectReference: {fileID: 0}
     - target: {fileID: 28529242307367957, guid: 960d084ebf5ef9e4c8fec2ff0cbc3a2c,
         type: 3}
@@ -171,6 +171,11 @@ PrefabInstance:
       propertyPath: clearBehavior
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5574681216130791757, guid: e2bcbfe255630d940a1c29c71f4af76f,
+        type: 3}
+      propertyPath: animatedLights.Array.data[0].light
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 5574681216130791758, guid: e2bcbfe255630d940a1c29c71f4af76f,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -232,7 +237,8 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 5574681216921148438, guid: e2bcbfe255630d940a1c29c71f4af76f, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e2bcbfe255630d940a1c29c71f4af76f, type: 3}
@@ -322,27 +328,27 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1438531535642155988, guid: 48d3ad99ea5960a4090e61014aa5d1bc,
         type: 3}
-      propertyPath: steps.Array.size
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 1438531535642155988, guid: 48d3ad99ea5960a4090e61014aa5d1bc,
-        type: 3}
       propertyPath: attackWarningDuration
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1438531535642155988, guid: 48d3ad99ea5960a4090e61014aa5d1bc,
         type: 3}
-      propertyPath: steps.Array.data[1].enabled
+      propertyPath: startupSequence.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1438531535642155988, guid: 48d3ad99ea5960a4090e61014aa5d1bc,
+        type: 3}
+      propertyPath: startupSequence.Array.data[1].enabled
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1438531535642155988, guid: 48d3ad99ea5960a4090e61014aa5d1bc,
         type: 3}
-      propertyPath: steps.Array.data[0].duration
+      propertyPath: startupSequence.Array.data[0].duration
       value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 1438531535642155988, guid: 48d3ad99ea5960a4090e61014aa5d1bc,
         type: 3}
-      propertyPath: steps.Array.data[1].duration
+      propertyPath: startupSequence.Array.data[1].duration
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 3415583091088967271, guid: 48d3ad99ea5960a4090e61014aa5d1bc,
@@ -385,6 +391,11 @@ PrefabInstance:
         type: 3}
       propertyPath: _name
       value: Shock wall
+      objectReference: {fileID: 0}
+    - target: {fileID: 7644729479044613407, guid: 48d3ad99ea5960a4090e61014aa5d1bc,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.585
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -445,6 +456,11 @@ PrefabInstance:
         type: 3}
       propertyPath: clearBehavior
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574681216130791757, guid: e2bcbfe255630d940a1c29c71f4af76f,
+        type: 3}
+      propertyPath: animatedLights.Array.data[0].light
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 5574681216130791758, guid: e2bcbfe255630d940a1c29c71f4af76f,
         type: 3}
@@ -507,7 +523,8 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 5574681216921148438, guid: e2bcbfe255630d940a1c29c71f4af76f, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e2bcbfe255630d940a1c29c71f4af76f, type: 3}
@@ -539,6 +556,11 @@ PrefabInstance:
         type: 3}
       propertyPath: clearBehavior
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574681216130791757, guid: e2bcbfe255630d940a1c29c71f4af76f,
+        type: 3}
+      propertyPath: animatedLights.Array.data[0].light
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 5574681216130791758, guid: e2bcbfe255630d940a1c29c71f4af76f,
         type: 3}
@@ -601,7 +623,8 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 5574681216921148438, guid: e2bcbfe255630d940a1c29c71f4af76f, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e2bcbfe255630d940a1c29c71f4af76f, type: 3}
