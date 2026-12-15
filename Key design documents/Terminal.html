@@ -1,0 +1,99 @@
+<!doctype html><meta charset=utf-8><title>ARCA • Tails / Field Terminal</title>
+<style>@font-face{font-family:O;src:url("../Assets/Resources/Fonts/Orbitron-Bold.ttf")}@font-face{font-family:S;src:url("../Assets/Resources/Fonts/Segment7-4Gml.otf")}@font-face{font-family:T;src:url("../Assets/Resources/Fonts/TT Supermolot Neue Trial Medium.ttf")}
+body{margin:0;background:#10131d;color:#eaf4ff;font:17px T,Arial}svg{display:block;width:100%;max-height:calc(100vh - 82px)}text{fill:#eaf4ff;font:14px O;letter-spacing:1px}.digit{font:32px S;letter-spacing:2px}.tiny{font:12px O}.pulse{animation:p 1s infinite alternate}.hit{animation:p .24s 4 alternate}@keyframes p{from{opacity:.42}to{opacity:1}}nav{display:flex;justify-content:center;gap:8px;align-items:center;padding:14px;flex-wrap:wrap}button{background:#1b2230;border:1px solid #455375;padding:9px 14px;color:inherit;cursor:pointer;font:inherit}button:hover,.on{border-color:#29d7ff;color:#29d7ff}body.print nav{display:none}body.print svg{max-height:none}#detail{padding:24px;max-width:970px;margin:auto;line-height:1.55}body.print .pulse,body.print .hit{animation:none}body.print #detail{display:none}input{accent-color:#29d7ff;width:85px}nav{gap:10px}button{padding:7px 10px}.noise{animation:noise .52s steps(1) forwards;pointer-events:none}@keyframes noise{0%,48%{opacity:1;transform:translate(1px,1px)}18%,75%{opacity:.7;transform:translate(-3px,-3px)}33%,60%,100%{opacity:0}}.print .noise{animation:none}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<svg viewBox="0 0 1722 967" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="metal" x2="0" y2="1"><stop stop-color="#455575"/><stop offset=".08" stop-color="#27334a"/><stop offset=".7" stop-color="#192237"/><stop offset="1" stop-color="#35445e"/></linearGradient>
+<pattern id="grid" width="13" height="10" patternUnits="userSpaceOnUse"><path d="M13 0H0V10" fill="none" stroke="#334159" stroke-width="1"/></pattern>
+<filter id="lit" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs><image href="Terminal-base.png" width="1722" height="967"/><g id="hud"></g></svg>
+<nav></nav><div id=detail></div>
+<script>
+const $=s=>document.querySelector(s),red='#ff5268',cyan='#29d7ff',white='#eaf4ff',gray='#91a0b8',pink='#ff4fa3',amber='#ffb84a',dark='#0b101b'
+let hpValue=76,enValue=58;let state=location.hash.includes('active')?2:0,heat=42,blocked=false,alpha=62
+if(location.hash.includes('print'))document.body.className='print'
+const txt=(x,y,t,c=white,k='',a='start')=>`<text x="${x}" y="${y}" class="${k}" text-anchor="${a}" style="fill:${c}">${t}</text>`,
+path=(d,f='none',s='none',w=1)=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`,
+rect=(x,y,w,h,f,s='none',r=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${s}" rx="${r}"/>`,
+circle=(x,y,r,f,s='none',w=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`,
+group=(x,y,s,k='')=>`<g transform="translate(${x} ${y})" class="${k}">${s}</g>`,repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),
+polar=(a,r)=>[Math.sin(a*Math.PI/180)*r,-Math.cos(a*Math.PI/180)*r],
+dial=(r,n,v,color)=>repeat(n,i=>{let a=-135+i*270/n;return path('M'+polar(a,r)+' A'+r+' '+r+' 0 0 1 '+polar(a+270/n-3,r),'none',i<v?color:'#354056',5)}),
+lit=s=>'<g filter="url(#lit)">'+s+'</g>'
+function meter(y,name,val,c){
+let hp=name==='HP',empty=state===1&&!hp
+return group(101,y,txt(0,20,name,empty?red:gray)+rect(35,-2,253,29,'#10131dc0','#45536d',3)+
+repeat(20,i=>{let w=Math.max(0,Math.min(1,val/5-i));return rect(39+i*12.3,2,10.6,21,'#354059a1')+(w?rect(39+i*12.3,2,w*10.6,21,c)+rect(39+i*12.3,2,w*10.6,3,'#ffffff50'):hp&&state===3&&i<14?rect(39+i*12.3,2,10.6,21,'#864351'):'')})+
+rect(294,-3,75,31,'#10131dbd','#45536d',3)+txt(360,25,'888','#202a39','digit','end')+txt(360,25,val,c,'digit','end'),empty?'hit':'')
+}
+function slot(x,k,key,label,col){
+return group(x,109,path('M0 9L9 0H69V59L60 68H0Z','#10131d8f','#7085ab88',1)+
+`<image href="../Assets/Resources/Acidlabs/Tails/Tails Weapons/icons/arca_icon_${k}.png" x="7" y="6" width="54" height="54"/>`+
+rect(-2,-2,23,23,'#263653',col,3)+txt(10,15,key,white,'','middle')+rect(33,47,37,21,dark)+txt(66,63,label,col,'','end'))
+}
+function backdrop(){
+return '<defs><pattern id="dots" width="5.5" height="5.5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#76654e"/></pattern></defs>'+
+path('M37 38H476V164H116V204H37Z','#303033')+
+path('M37 38H360L157 204H37Z','url(#dots)')+
+path('M190 164L340 38H476V164Z','#373941')+
+path('M212 164L362 38H395L245 164Z','#70482c')+
+path('M218 164L368 38H378L228 164Z','#ffb714')+
+path('M272 164L423 38H468L318 164Z','#292c32')+
+path('M312 164L462 38H476V48L338 164Z','#61432d')
+}
+function dodge(){
+return group(255,109,path('M0 9L9 0H69V59L60 68H0Z','#10131d99','#7085ab88')+
+'<image href="../Assets/Asset Store/UI/ski_fi_skills/b_05.png" x="9" y="6" width="51" height="51"/>'+
+rect(-1,-1,50,18,'#24324c','#7085ab',2)+txt(24,13,'SHIFT',white,'tiny','middle')+
+repeat(3,i=>rect(6+i*20,58,16,5,i<2?cyan:'#566174')))
+}
+function panel(){
+let active=state===2,oc=active?pink:'#70c6df',arm=state===3?1:3
+let tint=blocked?red:heat>75?amber:'#dfac65'
+return '<g transform="translate(36 34) scale(.89)">'+
+path('M0 19L19 0H488V165L469 184H0Z','rgba(13,21,39,'+alpha/100+')','#0d1527',3)+
+path('M1 43V19L19 1H99M487 143V165L469 183H410','none','#447bff',3)+
+path('M99 1H487V143M410 183H1V43','none','#718ab377')+
+group(51,50,circle(0,0,39,'#10131d80','#647394',1)+dial(33,12,arm*4,arm===1?red:'#c0d0e7')+
+path('M-16 -13L0 -19L16 -13V1L10 11L0 17L-10 11L-16 1Z','#273044',white,2)+path('M0 -14V11L-9 4L-11 -9Z','#91a0b8')+txt(0,34,'ARM',gray,'tiny','middle'))+
+meter(11,'HP',state===3?29:hpValue,red)+meter(46,'EN',state===1?12:active?92:enValue,cyan)+
+group(100,82,txt(0,11,blocked?'LOCK':'HEAT',tint,'tiny')+rect(51,0,260,11,'#10131da6')+
+repeat(32,i=>rect(53+8*i,2,6,7,i<Math.round(heat*.32)?tint:'#4e5e7380'))+
+path('M177 -3H185L181 2Z M181 0V13',white,white,1.3)+txt(368,11,heat+'%',tint,'tiny','end'),blocked?'hit':'')+
+path('M13 101H476','none','#7187a766')+
+slot(15,'w','Q','2/3',white)+slot(95,'s','E','2.1',gray)+slot(175,'b','R',state===1?'−13':'25',state===1?red:cyan)+dodge()+
+group(335,109,rect(0,0,139,68,'#0b101bac',active?pink:'#506080',3)+rect(6,23,127,39,'url(#grid)')+
+txt(8,17,active?'OC   /   SEC':'OC   /   %',oc,'tiny')+
+lit(path(active?'M6 48H17L24 34L31 54L41 26L49 48H62L69 33L74 44H78':'M6 47H21L28 38L34 55L42 31L49 47H57L63 43L68 47H75','none',oc,2))+
+txt(134,54,active?'6.4':'64',oc,'digit','end')+'<g id="scope"></g>',active?'pulse':'')+'</g>'
+}
+function enemy(){
+return group(427,694,path('M-80 8L-72 0H82V30H-80Z','#10131df5','#526380')+repeat(12,i=>rect(-72+i*10,10,8,10,i<8?red:'#354056'))+path('M62 6L53 17H60L57 25L69 12H62L67 6Z',amber)+
+(state===1?group(0,66,path('M0 -16L16 0L0 16L-16 0Z',red,dark,2)+path('M2 -11L-6 2H0L-3 10L7 -2H1Z',dark),'hit'):''))
+}
+const modes=['В бою','Мало энергии','Перегрузка','Повреждение','Перегрев','Оригинал']
+function noise(){
+if(state===5)choose(0)
+$('#scope').innerHTML='<g class="noise">'+repeat(15,i=>rect(5+(i*29)%34,24+(i*13)%37,8+(i*11)%36,1+i%2,i%2?'#99ecff':'#fa80bb'))+'</g>'
+}
+function choose(n){state=n;blocked=n===4;heat=blocked?98:42;draw()}
+function draw(){
+$('nav').innerHTML=modes.map((m,i)=>'<button onclick="choose('+i+')" class="'+(state===i?'on':'')+'">'+m+'</button>').join('')+'<button onclick="noise()">Помеха</button>'
+$('#detail').innerHTML=state===5?'Исходный снимок':[['HP',state===3?29:hpValue],['EN',state===1?12:state===2?92:enValue],['Нагрев',heat],['Плотность фона',alpha]].map(([k,v],i)=>'<label>'+k+' <input type=range min=0 max=100 value="'+v+'" oninput="adjust('+i+',+this.value);this.nextSibling.textContent=this.value"><span>'+v+'</span></label>').join('　')+'<p>При нагреве до 100% стрельба блокируется до остывания до 50%. Кнопка «Помеха» воспроизводит краткий сбой при росте скрытого показателя. Пробел повторяет его.</p>'
+paint()
+}
+function adjust(i,v){
+if(i===0){hpValue=v;if(state===3)state=0}
+if(i===1){enValue=v;if(state===1||state===2)state=0}
+if(i===2){heat=v;if(v===100)blocked=true;if(v<=50)blocked=false}
+if(i===3)alpha=v
+document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',j===state))
+paint()
+}
+function paint(){$('#hud').innerHTML=state===5?'':backdrop()+panel()+enemy()}
+onkeydown=e=>{if(/^[1-6]$/.test(e.key))choose(+e.key-1);if(e.code==='Space'){e.preventDefault();noise()}}
+if(location.hash==='#print-sheet'){
+let svg=$('svg');svg.setAttribute('viewBox','0 0 1000 510');svg.querySelector('image').remove()
+$('#hud').innerHTML=[0,4,2,6].map((n,i)=>{state=n;blocked=n===4;heat=blocked?87:42;return group(i%2*495,Math.floor(i/2)*250,txt(36,26,'0'+(i+1)+'   /   '+(modes[n]||'Помеха'),white)+group(0,12,backdrop()+panel().replace('id="scope"','id="scope'+i+'"')))}).join('')
+$('#scope3').innerHTML=repeat(15,i=>rect(5+(i*29)%51,24+(i*13)%37,1+(i*11)%40,1+i%2,i%2?'#99ecff':'#fa80bb'))
+}else draw()
+</script>
