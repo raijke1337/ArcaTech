@@ -66,7 +66,7 @@ namespace Arcatech.Units.Control
 
         private void OnEnable()
         {
-            _controls.Game.Enable();
+            EnableGameplayInput();
             Instance = this; // простая регистрация, см. ниже
         }
 
@@ -96,19 +96,36 @@ namespace Arcatech.Units.Control
         #region Input mode switching
 
         public static PlayerInputGateway Instance { get; private set; }
+        private enum InputMode { Disabled, Gameplay, Minigame }
+        private InputMode _requestedMode;
+        private bool _suspended;
+
+        internal void SetInputSuspended(bool suspended)
+        {
+            if (_suspended == suspended) return;
+            _suspended = suspended;
+            if (suspended) StopInput();
+            else if (isActiveAndEnabled)
+            {
+                if (_requestedMode == InputMode.Gameplay) _controls.Game.Enable();
+                if (_requestedMode == InputMode.Minigame) _controls.Minigame.Enable();
+            }
+        }
 
         public void EnableGameplayInput()
         {
+            _requestedMode = InputMode.Gameplay;
             _controls.Minigame.Disable();
             _controls.Minigame.SetCallbacks(null);
-            _controls.Game.Enable();
+            if (!_suspended) _controls.Game.Enable();
         }
 
         public void EnableMinigameInput(PlayerControls.IMinigameActions actions)
         {
+            _requestedMode = InputMode.Minigame;
             _controls.Game.Disable();
             _controls.Minigame.SetCallbacks(actions);
-            _controls.Minigame.Enable();
+            if (!_suspended) _controls.Minigame.Enable();
         }
 
         /// <summary>Выключает весь игровой ввод: движение, бой, паузу и мини-игры
@@ -116,9 +133,15 @@ namespace Arcatech.Units.Control
         /// Вернуть ввод - EnableGameplayInput().</summary>
         public void DisableAllInput()
         {
+            _requestedMode = InputMode.Disabled;
+            StopInput();
+            _controls.Minigame.SetCallbacks(null);
+        }
+
+        private void StopInput()
+        {
             _controls.Game.Disable();
             _controls.Minigame.Disable();
-            _controls.Minigame.SetCallbacks(null);
 
             // Персонаж не должен продолжать идти с последним направлением стика.
             ResetInputValues();

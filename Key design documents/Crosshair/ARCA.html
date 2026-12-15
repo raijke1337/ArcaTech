@@ -1,0 +1,106 @@
+<!doctype html><meta charset=utf-8><title>ARCA • Crosshair</title>
+<style>
+@font-face{font-family:TT;src:url("../../Assets/Resources/Fonts/TT Supermolot Neue Trial Medium.ttf")}
+@font-face{font-family:O;src:url("../../Assets/Resources/Fonts/Orbitron-Bold.ttf")}
+*{box-sizing:border-box}body{margin:0;background:#10131d;color:#eaf4ff;font:18px TT,Arial}main{max-width:1440px;margin:auto;padding:32px 48px}header,footer,nav{display:flex;align-items:center;gap:12px}header{margin-bottom:24px}b{font:16px O;letter-spacing:2px;color:#29d7ff}h1{font:36px O;margin:5px 0 0;letter-spacing:2px}nav{margin-left:auto}button{font:inherit;color:inherit;cursor:pointer;background:#1b2230;border:1px solid #354059;padding:10px 20px}button:hover,button.on{color:#29d7ff;border-color:#29d7ff;background:#152e40}
+#arena{position:relative;overflow:hidden;cursor:none;clip-path:polygon(0 0,98% 0,100% 7%,100% 100%,2% 100%,0 93%)}svg{display:block;width:100%}#aim{position:absolute;pointer-events:none;left:48%;top:47%}.mark{width:0;height:0;position:relative;--c:#29d7ff}.mark svg{position:absolute;width:200px;height:120px;left:-100px;top:-60px;overflow:visible}.edge{filter:drop-shadow(1px 0 #10131d) drop-shadow(-1px 0 #10131d) drop-shadow(0 1px #10131d) drop-shadow(0 -1px #10131d)}
+.glow{filter:drop-shadow(0 0 5px #ff5268)}#strip *{animation:none}.bracket{animation:settle .14s ease-out}@keyframes settle{from{transform:translateY(var(--offset))}}
+.expand{animation:expand .14s ease-out both}
+.highlight{animation:appear .08s .14s ease-out both}
+.slide{animation:slide .18s .22s ease-out both}
+.reverse .slide{animation-name:slideLeft}
+@keyframes expand{from{transform:scale(.66)}to{transform:scale(1)}}
+@keyframes appear{from{opacity:0;transform:scale(.25)}to{opacity:1;transform:scale(1)}}
+@keyframes slideLeft{from{transform:translateX(12px);clip-path:inset(0 12px 0 100%)}to{clip-path:inset(0)}}
+@keyframes slide{from{transform:translateX(-12px);clip-path:inset(0 100% 0 12px)}to{clip-path:inset(0)}}.blink{animation:blink .3s ease-in-out 2}@keyframes blink{50%{opacity:.17}}.lock{animation:lock .14s ease-out}@keyframes lock{from{opacity:.3}}
+#strip{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:20px 0}article{background:#1b2230;padding:16px 18px 20px;border-top:2px solid #39465f;cursor:pointer}article:hover{border-color:#29d7ff}small{color:#91a0b8;font:13px O;letter-spacing:2px}article .mark{height:1px;margin:58px auto 76px;transform:scale(1.72)}article:nth-child(4) .mark{transform:translateY(12px) scale(1.05)}article:nth-child(2) .mark{transform:scale(1.13)}article:nth-child(3) .mark{transform:scale(1.12);left:-74px}h2{font-size:22px;margin:0 0 6px}p,footer{margin:0;color:#91a0b8;font-size:16px;line-height:1.35}footer span{margin-left:auto}#status{position:absolute;top:20px;left:22px;background:#10131de6;padding:8px 14px;border-left:3px solid #29d7ff;font-size:16px}#hint{position:absolute;right:24px;bottom:18px;font-size:16px;color:#eaf4ff}
+@media(max-width:1150px){main{padding:18px}article{padding:10px}article:nth-child(3) .mark{transform:scale(.96);left:-64px}nav{flex-wrap:wrap}#strip{grid-template-columns:repeat(auto-fit,minmax(182px,1fr))}}
+@media(prefers-reduced-motion:reduce){.blink,.slide,.lock,.expand,.highlight,.bracket{animation:none}}
+</style>
+<main><header><div><b>ARCA &nbsp; / &nbsp; FIELD TERMINAL</b><h1>CROSSHAIR</h1></div><nav><button class=on onclick="mode(false)">Мышь</button><button onclick="mode(true)">Геймпад</button><button id="large" onclick="toggleSize()" aria-pressed="false">Крупный враг</button><button onclick="fail()">Нет энергии</button></nav></header>
+<div id=arena>
+<svg viewBox="0 0 1344 368" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id=f x2="0" y2="1"><stop stop-color="#151d2b"/><stop offset="1" stop-color="#394961"/></linearGradient>
+<radialGradient id=l><stop stop-color="#29d7ff" stop-opacity=".23"/><stop offset="1" stop-color="#29d7ff" stop-opacity="0"/></radialGradient>
+<pattern id=tile width="260" height="144" patternUnits="userSpaceOnUse" patternTransform="skewX(-32)"><path d="M0 0H260V144H0Z" fill="none" stroke="#10131d" stroke-width="5"/><path d="M1 3H259M14 13H52M205 132H246" stroke="#62728a" stroke-width="2"/><path d="M8 106V135H35M250 34V9H222" fill="none" stroke="#182333" stroke-width="5"/></pattern>
+<g id=drone stroke="#10131d" stroke-width="5" stroke-linejoin="round">
+<path fill="#526079" d="M-50 -8L-81 -31H-108L-94 15L-62 26H62L94 15L108 -31H81L50 -8Z"/>
+<path fill="#232b41" d="M-92 -18H-76L-56 -2V9H-80ZM92 -18H76L56 -2V9H80Z"/>
+<path fill="#677590" d="M-64 -16L-35 -51H35L64 -16L54 25L23 49H-23L-54 25Z"/>
+<path fill="#39465c" d="M-58 -9L-26 13H26L58 -9L52 23L22 47H-22L-52 23Z"/>
+<path fill="#a2afbf" stroke="none" d="M-54 -23L-34 -48H33L45 -33H-28Z"/>
+<path fill="#1b2230" d="M-45 -15H45L33 13L16 23H-16L-33 13Z"/>
+<path stroke="currentColor" stroke-width="7" d="M-29 -3L-14 3H14L29 -3M-93 9L-72 16M93 9L72 16"/>
+<path stroke="#b3c1ce" d="M-13 34H13"/></g>
+<g id=rail><path fill="#111724" stroke="#485675" stroke-width="3" d="M0 0H336V52H252L228 74H104L78 52H0Z"/><path fill="#273044" d="M7 4H329V30H237L211 55H123L97 30H7Z"/><path stroke="#29d7ff" stroke-width="4" d="M133 48H201"/><path stroke="#10131d" stroke-width="12" d="M20 17H90M246 17H316"/></g></defs>
+<path fill="url(#f)" d="M0 0H1344V368H0Z"/><path fill="url(#tile)" opacity=".58" d="M0 0H1344V368H0Z"/>
+<use href="#rail"/><use href="#rail" x="336"/><use href="#rail" x="672"/><use href="#rail" x="1008"/>
+<ellipse cx="670" cy="90" rx="620" ry="250" fill="url(#l)"/>
+<path stroke="#10131d" stroke-width="35" d="M-20 305H420L466 350H1370"/><path stroke="#52617b" stroke-width="3" stroke-dasharray="20 8" d="M-20 305H420L466 350H1370"/>
+<g transform="translate(254 194)" stroke="#10131d" stroke-width="6" stroke-linejoin="round">
+<path fill="#10131d" opacity=".6" d="M-135 76L-72 12H97V76Z"/>
+<path fill="#384459" d="M-98 -27L-65 -74H95L103 -14V52L85 70H-82L-98 53Z"/>
+<path fill="#798da0" d="M-98 -27L-65 -74H95L74 -27Z"/><path fill="#1b2230" d="M-98 -27H74V70H-82L-98 53Z"/>
+<path fill="#536782" d="M-82 -12H58V49H-82Z"/><path fill="#273044" d="M-66 -74H-42L-65 -28V56H-87V-28ZM54 -74H78L54 -28V56H32V-28Z"/>
+<path fill="#10131d" d="M-43 -22H20V22H-43Z"/><path stroke="#29d7ff" d="M-32 -11H10M-27 11H5"/></g>
+<ellipse id="shadow" cx="645" cy="239" rx="94" ry="21" fill="#10131d" opacity=".65"/><use id="enemy" href="#drone" color="#ff5268" transform="translate(645 173)"/>
+<ellipse cx="1061" cy="269" rx="104" ry="17" fill="#10131d" opacity=".65"/><use href="#drone" color="#566174" transform="translate(1061 224) rotate(13) scale(.93)"/>
+<path id="stun" d="M1009 148L998 129M1032 149L1035 115M1050 157L1068 137" stroke="#ff5268" stroke-width="5"/>
+</svg><div id=status>01 &nbsp; / &nbsp; Наведите мышь на ящик или дрона</div><div id=hint>Пробел &nbsp; / &nbsp; Попытка применить предмет без энергии</div><div id=aim></div></div>
+<section id=strip></section><footer>Выберите карточку для просмотра состояния<span>Макет сцены &nbsp; • &nbsp; Прицел в сцене 1:1 &nbsp; / &nbsp; Масштаб карточек условный</span></footer></main>
+<script>
+const data=[['Свободный прицел','Четыре тёмно-синие риски с открытым центром.'],['Цель захвачена','Скобки за силуэтом врага. Красная точка отмечает центр.'],['Взаимодействие','Прицел расширяется, загорается точка и выезжает подсказка.'],['Добивание','Светящийся череп заменяет обычную подсказку.'],['Нет энергии','Две вспышки молнии. Прицел остаётся на месте.']]
+let size=1
+function toggleSize(){
+ size=size===1?2.25:1
+ const big=size>1,button=document.querySelector('#large')
+ button.classList.toggle('on',big)
+ button.setAttribute('aria-pressed',String(big))
+ document.querySelector('#enemy').setAttribute('transform','translate(645 173) scale('+size+')')
+ document.querySelector('#shadow').setAttribute('transform','translate(645 173) scale('+size+') translate(-645 -173)')
+ sample(1)
+}
+function bounds(i){
+ const unit=stage.clientWidth/1344
+ const factor=i===1?size:1
+ const halfW=108*unit*factor+23,halfH=(i===3?59:51)*unit*factor+23
+ const scale=Math.min(1,180/halfW,105/halfH,stage.clientWidth*.40/halfW,stage.clientHeight*.38/halfH)
+ return [halfH*scale,halfW*scale]
+}
+let pad=false,state=1,x=645,y=173,timer
+function mark(i,w=false,flip=false,live=false){
+let color=['#2856c4','#2856c4','#2856c4','#ff5268','#2856c4'][i],r=[12,24,18,24,12][i]
+let frame=Array.from({length:4},(_,j)=>`<g transform="rotate(${90*j})"><path d="M-8 ${4-r}l4 -4h8l4 4" stroke="${color}" fill="none" stroke-width="2.5"/>${i===1?'<path d="M-4 -16H4L0 -11Z" fill="#eaf4ff"/>':''}</g>`).join('')
+const target=i===1||i===3
+const axes=live&&target?bounds(i):[46,76]
+const extent=axis=>axes[axis]
+if(target)frame=Array.from({length:4},(_,j)=>{
+const d=extent(j%2),start=live?Math.min(d*1.14,180*d/axes[1],105*d/axes[0]):d
+return `<g transform="rotate(${90*j}) translate(0 ${-d})"><g style="--offset:${d-start}px" class="bracket"><path d="M-17 8L-9 0H9L17 8" stroke="${color}" fill="none" stroke-width="4"/><path d="M-6 7H6L0 14Z" fill="#eaf4ff"/></g></g>`
+}).join('')
+if(i===0||i===4)frame=frame.replaceAll('M-8','M-5').replaceAll('l4 -4h8l4 4','l2 -2h6l2 2')
+return `<div class=mark><svg viewBox="-100 -60 200 120"><g class="${i===3?'glow':''}"><g class=edge><g class="${target?'lock':i===2?'expand':''}">${frame}</g>
+${i===3?`<image x="-18" y="${-extent(0)-37}" width="36" height="36" href="../../Assets/Asset Store/CorePro/Flat Pack/Icons/Status Weather Elements/Skull 11.png"/>`:i===2?'<circle class="highlight" r="4" fill="#29d7ff"/>':i===1?'<circle r="4" fill="#ff5268"/>':''}
+</g></g>
+${i===2?`<g class="${flip?'reverse':'forward'}" transform="translate(${flip?-154:32} 0)"><g class=slide><path d="M0 -16H112L122 -6V16H0Z" fill="#10131d" stroke="#2856c4" stroke-width="2"/><path fill="#2856c4" d="M0 -16H31V16H0Z"/><text x="15" y="6" text-anchor="middle" font-family="O" font-size="16" fill="#eaf4ff">${pad?'X':'F'}</text><text x="41" y="6" font-family="TT" font-size="18" fill="#eaf4ff">Открыть</text></g></g>`:''}
+${w||i===4?`<g transform="translate(0 ${i===4?-29:-42})"><g class="${w?'blink':''}"><path d="M-16 0L0 -16L16 0L0 16Z" fill="#ff5268" stroke="#10131d" stroke-width="2"/><path fill="#10131d" d="M0 -10L-6 2H-1L-3 10L7 -3H2L5 -10Z"/></g></g>`:''}</svg></div>`}
+const el=document.querySelector('#aim'),stage=document.querySelector('#arena'),bar=document.querySelector('#strip'),info=document.querySelector('#status')
+function draw(w=false){document.getElementById("stun").style.display=state===3?"none":"";el.innerHTML=mark(state,false,el.offsetLeft>stage.clientWidth-158,true)}
+window.addEventListener("resize",()=>draw())
+function show(i,a,b){x=a;y=b;el.style.left=x/13.44+'%';el.style.top=y/3.68+'%';if(i!==state){state=i;draw()}}
+function sample(i){if(i===4)return fail();if(pad&&i===0)mode(false);show(i,[434,645,243,1061][i],[192,173,194,224][i]);draw()}
+function fail(){clearTimeout(timer);document.querySelector('#warning')?.remove()
+let warning=document.createElement('div');warning.id='warning';warning.className='mark';warning.innerHTML=mark(1,true)
+warning.querySelector('svg').firstElementChild.remove();el.after(warning)
+function follow(){warning.style.cssText='position:absolute;pointer-events:none;left:'+el.style.left+';top:'+el.style.top; warning.style.marginLeft=state===3?'46px':'0';warning.style.marginTop=state===3?(23-bounds(3)[0])+'px':state===1?(-bounds(1)[0]-33)+'px':'0'; if(warning.isConnected)requestAnimationFrame(follow)}
+follow();timer=setTimeout(()=>warning.remove(),680)}
+function mode(v){pad=v;document.querySelectorAll('nav button:nth-child(-n+2)').forEach((b,i)=>b.classList.toggle('on',i===+v));info.textContent=v?'Геймпад   /   ← →  Выбор цели   •   X  Взаимодействие':'Мышь   /   Наведите мышь на ящик или дрона';stage.style.cursor=v?'default':'none';sample(1)}
+bar.innerHTML=data.map(([t,d],i)=>`<article onclick="sample(${i})"><small>0${i+1}</small>${mark(i)}<h2>${t}</h2><p>${d}</p></article>`).join('')
+stage.onpointermove=e=>{if(pad)return;let b=stage.getBoundingClientRect(),a=(e.clientX-b.left)*1344/b.width,c=(e.clientY-b.top)*368/b.height;if(Math.abs(a-243)<105&&Math.abs(c-194)<75)show(2,a,c);else if(Math.hypot((a-645)/(107*size),(c-173)/(55*size))<1)sampleTarget(1);else if(Math.hypot((a-1061)/100,(c-224)/55)<1)sampleTarget(3);else show(0,a,c)}
+function sampleTarget(i){if(state!==i)sample(i)}
+onkeydown=e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)fail()}if(pad&&e.key.startsWith('Arrow'))sample(e.key==='ArrowRight'?3:1)}
+if(location.hash.startsWith('#large'))toggleSize()
+else sample(2)
+if(location.hash.endsWith('preview'))document.getAnimations().forEach(a=>a.finish())
+</script>

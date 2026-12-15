@@ -37,6 +37,7 @@ namespace Arcatech.Units
         public bool StunnedState { get; set; }
         public bool DeadState { get; set; }
         public bool InterruptQueued { get; set; }
+        public bool SuitDamageInterruptQueued { get; internal set; }
         public bool InInteraction { get; set; }
 
         // Разовый сигнал перехода в состояние перегрузки.

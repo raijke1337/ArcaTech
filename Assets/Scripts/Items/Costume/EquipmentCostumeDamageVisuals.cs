@@ -1,4 +1,3 @@
-using System;
 using Arcatech.Units;
 using UnityEngine;
 
@@ -7,7 +6,7 @@ namespace Arcatech.Items
     /// <summary>
     /// Часть префаба костюма: отключает назначенные куски брони (GameObject) в зависимости от стадии повреждения.
     /// Списки КУМУЛЯТИВНЫЕ: на стадии "Разрушенный" скрыты куски из списков "Повреждённый" и "Разрушенный".
-    /// Подписывается на SuitDamageComponent владельца при экипировке, отписывается и возвращает куски при снятии.
+    /// Регистрируется у владельца при экипировке и возвращает куски при снятии.
     /// </summary>
     public class EquipmentCostumeDamageVisuals : MonoBehaviour, IEquipmentPart
     {
@@ -32,9 +31,8 @@ namespace Arcatech.Items
                 return;
             }
 
-            _suit.StageChanged += OnStageChanged;
+            _suit.Bind(this);
             _equipped = true;
-            Apply(_suit.Stage);
         }
 
         public void OnRemove()
@@ -52,20 +50,38 @@ namespace Arcatech.Items
 
         private void Unsubscribe()
         {
-            if (_suit != null) _suit.StageChanged -= OnStageChanged;
+            if (_suit != null) _suit.Unbind(this);
             _suit = null;
         }
 
-        private void OnStageChanged(SuitDamageStage previous, SuitDamageStage current) => Apply(current);
+        [SerializeField] private DestructionVisualsComponent destruction;
+        private SuitDamageStage _shown;
 
-        private void Apply(SuitDamageStage stage)
+        internal void BreakTo(SuitDamageStage stage)
         {
-            // сначала возвращаем всё, потом скрываем по стадии — ремонт работает без отдельной логики
-            SetActive(hiddenWhenDamaged, true);
-            SetActive(hiddenWhenDestroyed, true);
+            if (_shown < SuitDamageStage.Damaged && stage >= SuitDamageStage.Damaged)
+                Release(hiddenWhenDamaged);
+            if (_shown < SuitDamageStage.Destroyed && stage == SuitDamageStage.Destroyed)
+                Release(hiddenWhenDestroyed);
+            Apply(stage);
+        }
 
-            if (stage >= SuitDamageStage.Damaged) SetActive(hiddenWhenDamaged, false);
-            if (stage >= SuitDamageStage.Destroyed) SetActive(hiddenWhenDestroyed, false);
+        private void Release(GameObject[] parts)
+        {
+            if (parts == null) return;
+            foreach (var part in parts)
+            {
+                if (!part || !part.activeInHierarchy) continue;
+                var emitter = part.GetComponent<DestructionVisualsComponent>() ?? destruction;
+                if (emitter) emitter.Shatter(part, _suit.transform.position);
+            }
+        }
+
+        internal void Apply(SuitDamageStage stage)
+        {
+            _shown = stage;
+            SetActive(hiddenWhenDamaged, stage < SuitDamageStage.Damaged);
+            SetActive(hiddenWhenDestroyed, stage < SuitDamageStage.Destroyed);
         }
 
         private static void SetActive(GameObject[] objects, bool value)

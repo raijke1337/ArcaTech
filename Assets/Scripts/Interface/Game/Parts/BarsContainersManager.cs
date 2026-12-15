@@ -26,7 +26,10 @@ namespace Arcatech.UI
         {
             if (!init) InitBars();
             var bar = _barsDict[stat];
-            if (!bar.gameObject.activeSelf) bar.gameObject.SetActive(true);
+            // Equipment can remove a resource entirely. Empty but available resources stay visible.
+            bool visible = statMax > 0f;
+            if (bar.gameObject.activeSelf != visible) bar.gameObject.SetActive(visible);
+            if (!visible) return;
             switch (changeType)
             {
                 case EntityStatsComponent.ExpendType.None:

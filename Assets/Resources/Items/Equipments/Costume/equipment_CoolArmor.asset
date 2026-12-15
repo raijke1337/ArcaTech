@@ -20,9 +20,22 @@ MonoBehaviour:
   itemPrefab: {fileID: -6902794553578455766, guid: 70200750afceedc43a0d393122ff7aa4,
     type: 3}
   slot: 5
+  durability:
+    maxHealth: 10
+    damagedAt: 5
+    destroyedAt: 0
   stance: {fileID: 0}
   statModifiers: []
   periodicDeltas:
+  - delta:
+      stat: 1
+      target: 0
+      amount: 1
+    intervalSeconds: 0.1
+    condition:
+      requireAll: 0
+      invert: 0
+      statConditions: []
   - delta:
       stat: 1
       target: 0

@@ -48,7 +48,8 @@ namespace Arcatech.Managers
         [SerializeField] private TargetTooltipController tooltipController;
         [Space] [SerializeField] private GameTextWindowComponent _text;
         [SerializeField] private bool showDialogues = true;
-
+        [Space] [SerializeField]
+        ArmorBreakNotificationPanel armorBreakNotificationPanel;
         public ArcatechPalette ColorReference
         {
             get
@@ -74,6 +75,7 @@ namespace Arcatech.Managers
 
             Tooltips.Bind(floatingTooltip);
             Tooltips.TooltipsEnabled = showTooltip;
+            Tooltips.Suppressed = _tooltipsSuppressed || _armorReaction;
         }
 
         private void Start()
@@ -81,7 +83,7 @@ namespace Arcatech.Managers
             if (!FindAnyObjectByType<PlayerComponent>()) return;
 
             playerPanel.gameObject.SetActive(true);
-            playerPanel.Show();
+            if (!_armorReaction) playerPanel.Show();
             koWindow.Hide();
             if (levelResultsWindow != null) levelResultsWindow.gameObject.SetActive(false);
 
@@ -100,6 +102,9 @@ namespace Arcatech.Managers
 
         private void OnDisable()
         {
+            if (_reactionInput) _reactionInput.SetInputSuspended(false);
+            _reactionInput = null;
+            _armorReaction = false;
             EventBus<PauseToggleEvent>.Deregister(_pauseToggleBind);
         }
 
@@ -209,16 +214,46 @@ namespace Arcatech.Managers
             if (tooltipController != null) tooltipController.Forget(targetTooltip);
         }
 
+        private bool _armorReaction;
+        private bool _tooltipsSuppressed;
+        private bool _paused;
+        private bool _playerDead;
+        private PlayerInputGateway _reactionInput;
+
+        internal void SetArmorReactionActive(bool active)
+        {
+            if (_armorReaction == active) return;
+            _armorReaction = active;
+            Tooltips.Suppressed = active || _tooltipsSuppressed;
+            if (active)
+            {
+                if (playerPanel) playerPanel.Hide();
+                if (crosshair) crosshair.gameObject.SetActive(false);
+                _reactionInput = PlayerInputGateway.Instance;
+                if (_reactionInput) _reactionInput.SetInputSuspended(true);
+                if (armorBreakNotificationPanel) armorBreakNotificationPanel.gameObject.SetActive(true);
+                TriggerBars(true);
+                return;
+            }
+
+            if (_reactionInput) _reactionInput.SetInputSuspended(false);
+            _reactionInput = null;
+            if (armorBreakNotificationPanel) armorBreakNotificationPanel.Hide();
+            TriggerBars(false);
+            if (_levelCompleted || _playerDead || _paused) return;
+            if (playerPanel)
+            {
+                playerPanel.gameObject.SetActive(true);
+                playerPanel.Show();
+            }
+            if (crosshair) LockOnTarget(crosshair.CurrentTarget);
+        }
+
         /// <summary>Временно скрыть все подсказки (итоги уровня, кат-сцены).</summary>
         public void SetTooltipsSuppressed(bool suppressed)
         {
-            Tooltips.Suppressed = suppressed;
-        }
-
-        [Obsolete("Наведение теперь определяет TargetTooltipController. Используйте NotifyTargetInRange / OnTargetableDisabled.")]
-        public void NotifyTargetable(ITargetTooltip targetTooltip, bool isEnter, PointerEventData data = null)
-        {
-            if (!isEnter) OnTargetableDisabled(targetTooltip);
+            _tooltipsSuppressed = suppressed;
+            Tooltips.Suppressed = suppressed || _armorReaction;
         }
 
         public void LockOnTarget(BaseGameEntityComponent target)
@@ -228,7 +263,7 @@ namespace Arcatech.Managers
 
             crosshair.CurrentTarget = target;
 
-            bool shouldShow = showCrosshair && target != null;
+            bool shouldShow = showCrosshair && target != null && !_armorReaction && !_playerDead;
 
             crosshair.gameObject.SetActive(shouldShow);
 
@@ -310,10 +345,35 @@ namespace Arcatech.Managers
 
         #endregion
 
+        [Header("Bars")] [SerializeField] private PanelAnimator upperBar;
+        [SerializeField] private PanelAnimator lowerBar;
+
+        public void TriggerBars(bool show)
+        {
+            SetBarVisible(upperBar, show);
+            SetBarVisible(lowerBar, show);
+        }
+
+        private static void SetBarVisible(PanelAnimator bar, bool show)
+        {
+            if (!bar) return;
+
+            if (show)
+            {
+                bar.gameObject.SetActive(true);
+                if (bar.isActiveAndEnabled) bar.Show();
+            }
+            else
+            {
+                bar.Hide();
+            }
+        }
+
         #region menus
 
         void ShowPauseMenu(PauseToggleEvent isPause)
         {
+            _paused = isPause.Value;
             // dont pause the game here
             if (isPause.Value)
             {
@@ -326,7 +386,7 @@ namespace Arcatech.Managers
             else
             {
                 playerPanel.gameObject.SetActive(true);
-                playerPanel.Show();
+                if (!_armorReaction) playerPanel.Show();
                 pauseWindow.Hide();
                 fade.Hide();
             }
@@ -339,6 +399,10 @@ namespace Arcatech.Managers
 
         public void ShowPlayerDeadMenu(bool canRetry)
         {
+            _playerDead = true;
+            SetTooltipsSuppressed(true);
+            PlayerInputGateway.Instance?.DisableAllInput();
+            LockOnTarget(null);
             if (retryAtCheckpointButton != null) retryAtCheckpointButton.interactable = canRetry;
 
             koWindow.gameObject.SetActive(true);

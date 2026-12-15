@@ -45,7 +45,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Interactions.DummyInteractionCondition
   denyEffects: []
-  _result: 1
+  affectsAvailability: 0
+  result: 0
+  available: 0
 --- !u!1 &440536747945493766
 GameObject:
   m_ObjectHideFlags: 0
@@ -209,12 +211,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 119ef3ebc21a48d29b7ae41857b4379c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Interactions.InteractionStatesInjectorComponent
-  ownerEntity: {fileID: 8285059951525428200}
-  activeArea: {fileID: 4370652625149594250}
-  stateTransitions:
-    _serializedList:
-    - Key: 2
-      Value: {fileID: 11400000, guid: 1d88dd4e9998f25438b50c1fdd962226, type: 2}
+  profile: {fileID: 0}
   StateAnimationExited:
     m_PersistentCalls:
       m_Calls: []
@@ -230,7 +227,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16a3a605a9a14f7a89a03eae179ce6dd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CompleteAnimationStateExecutor
-  waitForCompletionStateName: PushButton
 --- !u!1001 &1186668092702114888
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -540,7 +536,7 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 0b1bfb4e4027c5447897750fba38e732,
         type: 3}
       propertyPath: m_Name
-      value: COSMIC_Wall_Long_Door_01
+      value: COSMIC_Wall_Long_Door_Small
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 0b1bfb4e4027c5447897750fba38e732,
         type: 3}
@@ -574,6 +570,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 2796433781051629259}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 0b1bfb4e4027c5447897750fba38e732,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 715476072698663721}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 0b1bfb4e4027c5447897750fba38e732,
         type: 3}
@@ -603,6 +603,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 5158628287325938634}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 0b1bfb4e4027c5447897750fba38e732,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7558809992501756501}
   m_SourcePrefab: {fileID: 100100000, guid: 0b1bfb4e4027c5447897750fba38e732, type: 3}
 --- !u!4 &1677390297982733008 stripped
 Transform:
@@ -747,6 +751,7 @@ MonoBehaviour:
   interactorAlignTransform: {fileID: 0}
   alignInteractor: 0
   disableInteractorCollisionDuringPlay: 0
+  interactorCollisionToIgnore: {fileID: 0}
   affectsInteractorState: 1
 --- !u!114 &5158628287325938634
 MonoBehaviour:
@@ -767,6 +772,151 @@ MonoBehaviour:
   triggerOnce: 1
   cooldown: 5
   commandDescription: {fileID: 11400000, guid: f4b20f245f1e98e4ab160ddeffc5b3a2, type: 2}
+--- !u!114 &7558809992501756501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2021158807811575914}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d98429605effd164e904647258488147, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Interactions.EntityMouseOverGlowComponent
+  entity: {fileID: 8285059951525428200}
+  outlineMaterial: {fileID: 0}
+  outlineWidth: 0.05
+  useGlow: 1
+  glowIntensity: 2
+  animateAppearance: 1
+  fadeInDuration: 0.2
+  fadeOutDuration: 0.15
+  fadeCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _glows:
+  - {fileID: 510209149875430704}
+  - {fileID: 9189036541799023046}
+--- !u!1001 &2957772212397823568
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1677390297982733008}
+    m_Modifications:
+    - target: {fileID: 2369455896402101625, guid: d41d18163a676ac4394a571c216d1cf1,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2369455896402101625, guid: d41d18163a676ac4394a571c216d1cf1,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2369455896402101625, guid: d41d18163a676ac4394a571c216d1cf1,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2369455896402101625, guid: d41d18163a676ac4394a571c216d1cf1,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2369455896402101625, guid: d41d18163a676ac4394a571c216d1cf1,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2369455896402101625, guid: d41d18163a676ac4394a571c216d1cf1,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2369455896402101625, guid: d41d18163a676ac4394a571c216d1cf1,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2369455896402101625, guid: d41d18163a676ac4394a571c216d1cf1,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2369455896402101625, guid: d41d18163a676ac4394a571c216d1cf1,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2369455896402101625, guid: d41d18163a676ac4394a571c216d1cf1,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4665014842193863429, guid: d41d18163a676ac4394a571c216d1cf1,
+        type: 3}
+      propertyPath: m_Name
+      value: DoorDisplay
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d41d18163a676ac4394a571c216d1cf1, type: 3}
+--- !u!114 &510209149875430704 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3321614333498422112, guid: d41d18163a676ac4394a571c216d1cf1,
+    type: 3}
+  m_PrefabInstance: {fileID: 2957772212397823568}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61a640f2962f3da42898a51ab27e2c0b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Interactions.GlowOutlinePickerComponent
+--- !u!4 &715476072698663721 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2369455896402101625, guid: d41d18163a676ac4394a571c216d1cf1,
+    type: 3}
+  m_PrefabInstance: {fileID: 2957772212397823568}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &9189036541799023046 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6235825407786850198, guid: d41d18163a676ac4394a571c216d1cf1,
+    type: 3}
+  m_PrefabInstance: {fileID: 2957772212397823568}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61a640f2962f3da42898a51ab27e2c0b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Interactions.GlowOutlinePickerComponent
 --- !u!1001 &4326537466040175515
 PrefabInstance:
   m_ObjectHideFlags: 0

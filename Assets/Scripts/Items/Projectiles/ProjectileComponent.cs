@@ -33,6 +33,7 @@ namespace Arcatech.Items.Projectiles
         ITriggerNotificationReceiver _receiver;
 
         private BaseGameEntityComponent _owner;
+        internal bool EnemyOwned => _owner && _owner.GetEntitySide == Side.EnemySide;
         private ProjectileHitRules _rules;
         private int _hitsDone;
         private readonly HashSet<BaseGameEntityComponent> _hitTargets = new();

@@ -6,6 +6,9 @@ namespace Arcatech.Items
 
     public class Equipment : Item, IEquipmentStatsProvider,IEquippable
     {
+        internal int? SuitHealth;
+        internal SuitDurability Durability => ((EquipSO)Config).durability;
+
         public Equipment (EquipSO cfg, BaseGameEntityComponent ow) : base (cfg,ow)
         {
             mods = new List<StatModifier>(cfg.statModifiers);
@@ -39,10 +42,14 @@ namespace Arcatech.Items
         public virtual void OnRemove()
         {
             DisplayItem.OnRemove();
+            if (Slot == ItemSlot.Costume && Owner.TryGetComponent<SuitDamageComponent>(out var suit))
+                suit.Unequip(this);
         }
 
         public virtual void OnEquip()
         {
+            if (Slot == ItemSlot.Costume && Owner.TryGetComponent<SuitDamageComponent>(out var suit))
+                suit.Equip(this);
             DisplayItem.OnEquip();
         }
 

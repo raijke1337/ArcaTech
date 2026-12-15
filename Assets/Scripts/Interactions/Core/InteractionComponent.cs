@@ -308,6 +308,7 @@ namespace Arcatech.Interactions
         /// <summary>
         /// for idle interact state transition. Like "thinking" near a console.
         /// </summary>
+        public bool IsInteracting => _active != null || State != InteractionState.Idle;
         public bool HasValidTarget => _active != null || (_target != null && _target.CanInteract);
     }
 }

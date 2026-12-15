@@ -67,6 +67,7 @@ namespace Arcatech.SaveSystem
         public int LivesRemaining { get { EnsureInitialized(); return _currentProgress?.livesRemaining ?? maxLives; } }
         public bool CanRetry => LivesRemaining > 0;
         public bool ResumedFromCheckpoint { get { EnsureInitialized(); return _resumedFromCheckpoint; } }
+        internal bool HasCheckpointInventory => _checkpointProgress?.currentInventory != null;
 
         /// <summary>Срабатывает при фиксации нового чекпоинта (например, для UI-фидбека).</summary>
         public event Action OnCheckpointReached;
@@ -265,6 +266,12 @@ namespace Arcatech.SaveSystem
             EnsureInitialized();
             if (!_isGameLevel || _levelFinished || inventory == null) return;
             _currentProgress.currentInventory = new SavedEntityInventory(inventory);
+            // Стартовый чекпоинт создаётся раньше, чем игрок получает экипировку.
+            if (!HasCheckpointInventory)
+            {
+                _checkpointProgress.currentInventory = new SavedEntityInventory(inventory);
+                SaveManager.Instance.SaveCheckpoint(_checkpointProgress);
+            }
         }
 
         /// <summary>Подобранная на уровне экипировка - отдельно, т.к. она может
@@ -303,6 +310,11 @@ namespace Arcatech.SaveSystem
             if (showDebugs) Debug.Log($"Checkpoint reached: {trigger.name}");
 
             _currentProgress.setFlags = CaptureFlags();
+            // Урон и ремонт не вызывают событие изменения инвентаря.
+            var inventory = _currentProgress.currentInventory;
+            if (inventory != null && _player != null && _player.TryGetComponent<SuitDamageComponent>(out var suit)
+                && suit.CostumeID != null && suit.CostumeID == inventory.CostumeID)
+                inventory.CostumeHealth = suit.Health;
             _checkpointProgress = new LevelProgressData(_currentProgress)
             {
                 resumePosition = trigger.transform.position.ToSerializable()
@@ -327,7 +339,18 @@ namespace Arcatech.SaveSystem
             _currentProgress.livesRemaining = lives;
 
             // Пишем сразу, чтобы жизнь нельзя было вернуть перезапуском игры.
-            if (lives > 0) SaveManager.Instance.SaveCheckpoint(_checkpointProgress);
+            if (lives > 0)
+            {
+                var inventory = _checkpointProgress.currentInventory;
+                if (inventory != null && entity.TryGetComponent<SuitDamageComponent>(out var suit)
+                    && suit.Stage == SuitDamageStage.Destroyed && suit.CostumeID != null
+                    && inventory.EntityEquipmentIDs.Contains(suit.CostumeID))
+                {
+                    inventory.CostumeID = suit.CostumeID;
+                    inventory.CostumeHealth = suit.RecoveryHealth;
+                }
+                SaveManager.Instance.SaveCheckpoint(_checkpointProgress);
+            }
             else SaveManager.Instance.ClearCheckpoint();
 
             if (showDebugs) Debug.Log($"Player died. Lives left: {lives}");
@@ -405,6 +428,12 @@ namespace Arcatech.SaveSystem
                                || result.score > previous.bestScore;
 
             MergeFindingsIntoMeta(meta);
+            if (_player != null && _player.TryGetComponent<SuitDamageComponent>(out var suit)
+                && !string.IsNullOrEmpty(suit.CostumeID))
+            {
+                meta.costumeHealthByID ??= new();
+                meta.costumeHealthByID[suit.CostumeID] = suit.RecoveryHealth;
+            }
             meta.GetOrCreateLevelRecord(_currentLevelID).RegisterCompletion(result);
             UnlockNextLevel(meta);
             meta.endingSceneProgress = Mathf.Clamp01(meta.endingSceneProgress + endingProgressPerCompletion);

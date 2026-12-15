@@ -51,7 +51,14 @@ namespace Arcatech.Units
             if (useSaveSystem)
             {
                 // до подписки на RecordToProgress: костюм из Мастерской - не «найденная на уровне» экипировка
-                ApplySavedCostume();
+                if (!LevelProgressController.Instance.HasCheckpointInventory)
+                {
+                    ApplySavedCostume();
+                    var health = SaveManager.Instance.MetaProgress.costumeHealthByID;
+                    if (TryGetComponent<SuitDamageComponent>(out var suit) && !string.IsNullOrEmpty(suit.CostumeID)
+                        && health != null && health.TryGetValue(suit.CostumeID, out var hp))
+                        suit.RestoreHealth(hp);
+                }
                 _model.ModelUpdatedEvent += RecordToProgress;
                 RecordSnapshot();
             }
@@ -61,8 +68,6 @@ namespace Arcatech.Units
         /// При загрузке с чекпоинта не трогаем: там уже записан костюм, с которым игрок шёл.</summary>
         private void ApplySavedCostume()
         {
-            if (LevelProgressController.Instance.ResumedFromCheckpoint) return;
-
             var id = SaveManager.Instance.MetaProgress.equippedCostumeID;
             if (string.IsNullOrEmpty(id)) return;
 

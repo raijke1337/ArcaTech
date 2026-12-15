@@ -132,6 +132,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 7798908868867253739}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 152b3bc0642f5da4bb226f80305386a7,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7311964756032751092}
   m_SourcePrefab: {fileID: 100100000, guid: 152b3bc0642f5da4bb226f80305386a7, type: 3}
 --- !u!1 &8327261855695879168 stripped
 GameObject:
@@ -297,10 +301,24 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 60853661181c4c0e90e9f1d014039691, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.DestructibleComponent
+  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.DestructibleEntity
   entity: {fileID: 7172478227695173845}
   hitsToBreak: 2
   minDamagePerHit: 5
+--- !u!114 &7311964756032751092
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8327261855695879168}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9652e847e8394d789860f6dc69decad5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.DestructionVisualsComponent
+  mode: 0
+  fragmentPrefabs: []
   fragmentCount: 8
   fragmentLifetime: 2
   cutMaterial: {fileID: 0}
@@ -308,6 +326,10 @@ MonoBehaviour:
   impactSpeed: 2.5
   liftSpeed: 3
   spinSpeed: 9
+  fragmentLayer: 0
+  excludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
 --- !u!4 &8708747978063079098 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 152b3bc0642f5da4bb226f80305386a7,

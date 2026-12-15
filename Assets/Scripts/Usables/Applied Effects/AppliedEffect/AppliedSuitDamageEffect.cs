@@ -5,8 +5,8 @@ namespace Arcatech.Usables.Effects
 {
     public enum SuitDamageOperation
     {
-        Damage,     // +steps ступеней повреждения
-        Repair,     // -steps ступеней (ремонтная станция)
+        Damage,     // снять points HP
+        Repair,     // вернуть points HP (ремонтная станция)
         FullRepair  // сразу «Целый»
     }
 
@@ -20,8 +20,8 @@ namespace Arcatech.Usables.Effects
     {
         [Header("Suit damage")]
         public SuitDamageOperation operation = SuitDamageOperation.Damage;
-        [Min(1), Tooltip("Количество ступеней для Damage/Repair. Для FullRepair игнорируется.")]
-        public int steps = 1;
+        [Min(1), Tooltip("Количество очков брони для Damage/Repair. Для FullRepair игнорируется.")]
+        public int points = 50;
 
         [Tooltip("Урон по костюму не проходит, пока цель неуязвима (например, во время переката).")]
         public bool respectInvulnerability = true;
@@ -38,13 +38,13 @@ namespace Arcatech.Usables.Effects
     public sealed class SuitDamageResult : BaseResult
     {
         private readonly SuitDamageOperation _operation;
-        private readonly int _steps;
+        private readonly int _points;
         private readonly bool _respectInvulnerability;
 
         public SuitDamageResult(AppliedSuitDamageEffect cfg) : base(cfg)
         {
             _operation = cfg.operation;
-            _steps = Mathf.Max(1, cfg.steps);
+            _points = Mathf.Max(1, cfg.points);
             _respectInvulnerability = cfg.respectInvulnerability;
         }
 
@@ -59,10 +59,10 @@ namespace Arcatech.Usables.Effects
             {
                 case SuitDamageOperation.Damage:
                     if (_respectInvulnerability && ctx.Target.Invulnerable) return;
-                    suit.Damage(_steps);
+                    suit.Damage(_points);
                     break;
                 case SuitDamageOperation.Repair:
-                    suit.Repair(_steps);
+                    suit.Repair(_points);
                     break;
                 case SuitDamageOperation.FullRepair:
                     suit.FullRepair();

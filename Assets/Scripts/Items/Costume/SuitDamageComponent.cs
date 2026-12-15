@@ -16,15 +16,13 @@ namespace Arcatech.Items
 
     /// <summary>
     /// Хранит стадию повреждения костюма персонажа (диздок NSFW-механики, "Повреждение костюма").
-    /// Визуал (куски брони) подписывается на StageChanged через EquipmentCostumeDamageVisuals.
+    /// Визуал обновляется отдельно в момент отрыва деталей.
     /// Эффекты стадий накладываются через обычный пайплайн эффектов (EffectFactory -> EntityEffectController).
     /// Источники повреждений (провал QTE, телеграфированные атаки) вызывают Damage(); ремонтные станции — Repair().
     /// </summary>
     [RequireComponent(typeof(EffectsReceiverComponent))]
-    public class SuitDamageComponent : ValidatedMonoBehaviour, IKillableComponent
+    public partial class SuitDamageComponent : ValidatedMonoBehaviour, IKillableComponent, IStateAugmentor
     {
-        public const int MaxStageIndex = (int)SuitDamageStage.Destroyed;
-
         [SerializeField, Self] private BaseGameEntityComponent entity;
         [SerializeField, Self] private EffectsReceiverComponent receiver;
 
@@ -48,11 +46,49 @@ namespace Arcatech.Items
         /// <summary> (предыдущая стадия, новая стадия) </summary>
         public event Action<SuitDamageStage, SuitDamageStage> StageChanged = delegate { };
 
+        private Equipment _equipment;
+        private EquipmentCostumeDamageVisuals _visuals;
+        private static readonly SuitDurability Defaults = new();
+        private SuitDurability Durability => _equipment?.Durability ?? Defaults;
+        public int MaxHealth => _equipment == null ? 0 : Durability.Max;
+        public int Health => _equipment?.SuitHealth ?? 0;
+        internal string CostumeID => _equipment?.ID;
+        internal int RecoveryHealth => Stage == SuitDamageStage.Destroyed ? Durability.Damaged : Health;
+        internal void RestoreHealth(int health) => ChangeHealth(health, false);
+        public event Action<int, int> HealthChanged;
+
+        internal void Equip(Equipment equipment)
+        {
+            FinishReaction();
+            _equipment = equipment;
+            equipment.SuitHealth = Mathf.Clamp(equipment.SuitHealth ?? Durability.HealthAt(startingStage), 0, MaxHealth);
+            SetStageInternal(Durability.StageAt(Health));
+            HealthChanged?.Invoke(Health, MaxHealth);
+        }
+
+        internal void Unequip(Equipment equipment)
+        {
+            if (_equipment != equipment) return;
+            FinishReaction();
+            _equipment = null;
+            SetStageInternal(SuitDamageStage.Intact);
+            HealthChanged?.Invoke(0, 0);
+        }
+
+        internal void Bind(EquipmentCostumeDamageVisuals visuals)
+        {
+            _visuals = visuals;
+            visuals.Apply(Stage);
+        }
+
+        internal void Unbind(EquipmentCostumeDamageVisuals visuals)
+        {
+            if (_visuals == visuals) _visuals = null;
+        }
+
         private void Awake()
         {
-            // Экипировка костюма может произойти раньше Start, поэтому стартовую стадию выставляем здесь
-            // и сообщаем подписчикам, если она отличается от дефолтной.
-            SetStageInternal(startingStage);
+            if (_equipment == null) _stage = startingStage;
         }
 
         private void Start()
@@ -74,35 +110,52 @@ namespace Arcatech.Items
             ClearLiveEffects();
         }
 
-        #region public api
+        public bool Damage(int points) => ChangeHealth(Health - Mathf.Max(0, points), true);
+        public bool Repair(int points) => ChangeHealth(Health + Mathf.Clamp(points, 0, MaxHealth - Health), false);
+        public bool FullRepair() => Repair(MaxHealth);
+#if UNITY_EDITOR
+        public bool ReactionInProgress => CurrentReaction != null;
 
-        /// <summary> +steps ступеней повреждения. Возвращает true, если стадия изменилась. </summary>
-        public bool Damage(int steps = 1) => SetStage((SuitDamageStage)Mathf.Clamp(_stage.AsInt() + Mathf.Max(0, steps), 0, MaxStageIndex));
-
-        /// <summary> Ремонтная станция: -steps ступеней. </summary>
-        public bool Repair(int steps = 1) => SetStage((SuitDamageStage)Mathf.Clamp(_stage.AsInt() - Mathf.Max(0, steps), 0, MaxStageIndex));
-
-        /// <summary> Полный ремонт (мастерская / конец биома). </summary>
-        public bool FullRepair() => SetStage(SuitDamageStage.Intact);
-
-        /// <summary> Переход между уровнями: «Разрушенный» автоматически возвращается в «Повреждённый». </summary>
-        public bool RestoreBetweenLevels() => _stage == SuitDamageStage.Destroyed && SetStage(SuitDamageStage.Damaged);
-
-        public bool SetStage(SuitDamageStage stage)
+        public void TestReaction(bool destroy)
         {
-            if (stage == _stage) return false;
-            SetStageInternal(stage);
-            if (_started) ApplyStageEffects(_stage);
+            if (!Application.IsPlaying(gameObject) || !isActiveAndEnabled || _equipment == null || ReactionInProgress) return;
+            SetStage(destroy ? SuitDamageStage.Damaged : SuitDamageStage.Intact);
+            Damage(Health - (destroy ? Durability.Destroyed : Durability.Damaged));
+        }
+#endif
+        public bool RestoreBetweenLevels() => Stage == SuitDamageStage.Destroyed && SetStage(SuitDamageStage.Damaged);
+        public bool SetStage(SuitDamageStage stage) => ChangeHealth(Durability.HealthAt(stage), false);
+
+        private bool ChangeHealth(int value, bool damage)
+        {
+            if (_equipment == null) return false;
+            int previous = Health;
+            value = Mathf.Clamp(value, 0, MaxHealth);
+            if (previous == value) return false;
+            _equipment.SuitHealth = value;
+            Debug.Log($"[Armor] {_equipment.ID}: {previous} -> {value}/{MaxHealth} HP", this);
+            var next = Durability.StageAt(value);
+            if (next != Stage)
+            {
+                SetStageInternal(next);
+                if (damage) QueueReaction();
+                else
+                {
+                    FinishReaction();
+                    _visuals?.Apply(Stage);
+                }
+            }
+            HealthChanged?.Invoke(value, MaxHealth);
             return true;
         }
-
-        #endregion
 
         private void SetStageInternal(SuitDamageStage stage)
         {
             var previous = _stage;
+            if (previous == stage) return;
             _stage = stage;
-            if (previous != stage) StageChanged.Invoke(previous, stage);
+            if (_started) ApplyStageEffects(stage);
+            StageChanged.Invoke(previous, stage);
         }
 
         private BaseAppliedEffect[] EffectsFor(SuitDamageStage stage) => stage switch
@@ -146,7 +199,10 @@ namespace Arcatech.Items
         public void SetKilled(IKillerComponent component, bool value)
         {
             if (value)
+            {
+                FinishReaction();
                 _live.Clear();
+            }
             else
                 _reapplyPending = true;
         }
@@ -167,10 +223,5 @@ namespace Arcatech.Items
                     Debug.LogWarning($"{nameof(SuitDamageComponent)}: эффект '{d.name}' ({label}) не бесконечный — " +
                                      "он истечёт по таймеру, не дожидаясь смены стадии.", this);
         }
-    }
-
-    internal static class SuitDamageStageExtensions
-    {
-        public static int AsInt(this SuitDamageStage stage) => (int)stage;
     }
 }

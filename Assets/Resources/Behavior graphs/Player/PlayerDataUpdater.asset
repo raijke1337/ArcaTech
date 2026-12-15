@@ -100,7 +100,7 @@ MonoBehaviour:
   - rid: 5078712843443110848
   - rid: 5078712843466441281
   - rid: 6727530496132645851
-  m_VersionTimestamp: 639282134028789209
+  m_VersionTimestamp: 639282134028789210
   m_SerializedVersion: 3
   m_DebugInfo: {fileID: -3335315729661301396}
   m_RuntimeGraph: {fileID: 6720908457080715281}
@@ -163,7 +163,7 @@ MonoBehaviour:
     NamedChildren: []
     IsPlaceholder: 0
   - Name: Update variables
-    Story: '[Agent] updates variables: [Knockdown] status, [Stamina] value'
+    Story: '[Agent] updates variables: [Knockdown] status, [Stamina] value, [ArmorReaction] active'
     RuntimeTypeString: UpdateVariablesAction, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
       PublicKeyToken=null
     RuntimeTypeID:
@@ -185,6 +185,11 @@ MonoBehaviour:
         m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
           PublicKeyToken=b77a5c561934e089
       Tooltip: 
+    - Name: ArmorReaction
+      Type:
+        m_SerializableType: System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral,
+          PublicKeyToken=b77a5c561934e089
+      Tooltip:
     NamedChildren: []
     IsPlaceholder: 0
   m_Blackboards:
@@ -485,6 +490,7 @@ MonoBehaviour:
         - rid: 6727530496132645854
         - rid: 6727530496132645855
         - rid: 6727530496132645856
+        - rid: 6727530496132645881
     - rid: 6727530496132645852
       type: {class: PortModel, ns: Unity.Behavior.GraphFramework, asm: Unity.Behavior.GraphFramework}
       data:
@@ -526,6 +532,17 @@ MonoBehaviour:
           rid: 6727530496132645858
         LinkedVariable:
           rid: 6727530496140509216
+    - rid: 6727530496132645881
+      type: {class: BehaviorGraphNodeModel/FieldModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
+      data:
+        FieldName: ArmorReaction
+        Type:
+          m_SerializableType: System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral,
+            PublicKeyToken=b77a5c561934e089
+        LocalValue:
+          rid: 6727530496132645882
+        LinkedVariable:
+          rid: 6727530496140509217
     - rid: 6727530496132645856
       type: {class: BehaviorGraphNodeModel/FieldModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
@@ -555,6 +572,15 @@ MonoBehaviour:
           m_Value1: 0
         Name: 
         m_Value: 0
+    - rid: 6727530496132645882
+      type: {class: 'BlackboardVariable`1[[System.Boolean, mscorlib]]', ns: Unity.Behavior,
+        asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 0
+          m_Value1: 0
+        Name:
+        m_Value: 0
     - rid: 6727530496132645859
       type: {class: 'BlackboardVariable`1[[System.Single, mscorlib]]', ns: Unity.Behavior,
         asm: Unity.Behavior}
@@ -583,6 +609,17 @@ MonoBehaviour:
           m_Value0: 10956920884599291428
           m_Value1: 17199403768777364597
         Name: PlayerKnockdown
+        IsExposed: 1
+        m_IsShared: 1
+        m_Value: 0
+    - rid: 6727530496140509217
+      type: {class: 'TypedVariableModel`1[[System.Boolean, mscorlib]]', ns: Unity.Behavior.GraphFramework,
+        asm: Unity.Behavior.GraphFramework}
+      data:
+        ID:
+          m_Value0: 17219465817185600989
+          m_Value1: 9468615231915517257
+        Name: PlayerArmorReaction
         IsExposed: 1
         m_IsShared: 1
         m_Value: 0
@@ -620,7 +657,7 @@ MonoBehaviour:
         - rid: 8158033723140341961
         Root:
           rid: 8158033723140341962
-        m_VersionTimestamp: 639282134028789209
+        m_VersionTimestamp: 639282134028789210
     - rid: 4741284594657788581
       type: {class: BlackboardReference, ns: Unity.Behavior, asm: Unity.Behavior}
       data:
@@ -660,6 +697,7 @@ MonoBehaviour:
         - rid: 8158033723140341967
         - rid: 8158033723140341968
         - rid: 8158033723140341969
+        - rid: 8158033723140341976
     - rid: 8158033723140341964
       type: {class: Start, ns: Unity.Behavior, asm: Unity.Behavior}
       data:
@@ -727,6 +765,17 @@ MonoBehaviour:
           m_Value0: 10956920884599291428
           m_Value1: 17199403768777364597
         Name: PlayerKnockdown
+        m_Value: 0
+        m_SharedVariablesRuntimeAsset: {fileID: -5588179668135849856, guid: 4cfbb73d4f8e3874cbd15055dc8e7943,
+          type: 2}
+    - rid: 8158033723140341976
+      type: {class: 'SharedBlackboardVariable`1[[System.Boolean, mscorlib]]', ns: Unity.Behavior,
+        asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 17219465817185600989
+          m_Value1: 9468615231915517257
+        Name: PlayerArmorReaction
         m_Value: 0
         m_SharedVariablesRuntimeAsset: {fileID: -5588179668135849856, guid: 4cfbb73d4f8e3874cbd15055dc8e7943,
           type: 2}
@@ -799,6 +848,8 @@ MonoBehaviour:
           rid: 8158033723140341969
         Stamina:
           rid: 8158033723140341975
+        ArmorReaction:
+          rid: 8158033723140341976
     - rid: 8158033723140341975
       type: {class: 'BlackboardVariable`1[[System.Single, mscorlib]]', ns: Unity.Behavior,
         asm: Unity.Behavior}

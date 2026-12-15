@@ -1,0 +1,112 @@
+using Arcatech.SaveSystem;
+using Arcatech.Stats;
+using Arcatech.Units;
+using Arcatech.Usables.Effects;
+using UnityEngine;
+using UnityEngine.Events;
+
+namespace Arcatech
+{
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(BoxCollider), typeof(EffectsReceiverComponent), typeof(DestructionVisualsComponent))]
+    public sealed class DestructibleEntity : SavedProgressItemBase, IStatReceiver, IKillerComponent
+    {
+        [SerializeField, Min(1)] private int hitsToBreak = 3;
+        [SerializeField, Min(0f)] private float minDamagePerHit = 13f;
+
+        private DestructionVisualsComponent _visuals;
+        private BoxCollider _box;
+        private EntityEffectController _effectController;
+        private float? _hitDamage;
+        private int _remainingHits;
+
+        public bool Invulnerable
+        {
+            get => Entity.Invulnerable;
+            set => Entity.Invulnerable = value;
+        }
+
+        public string KilledBy => nameof(DestructibleEntity);
+        public override ProgressItemKind Kind => ProgressItemKind.Destructible;
+
+        private void Awake()
+        {
+            _visuals = GetComponent<DestructionVisualsComponent>();
+            _box = GetComponent<BoxCollider>();
+            _effectController = GetComponent<EntityEffectController>();
+            _remainingHits = Mathf.Max(1, hitsToBreak);
+            Entity.AnnounceDead ??= new UnityEvent<BaseGameEntityComponent>();
+            Entity.AnnounceDead.AddListener(OnEntityDeath);
+        }
+
+        private void OnDestroy()
+        {
+            if (Entity != null) Entity.AnnounceDead.RemoveListener(OnEntityDeath);
+        }
+
+        protected override void OnApplySaveState(ProgressItemState state, ILevelProgressContext ctx)
+        {
+            if (state == ProgressItemState.Completed) Destroy(gameObject);
+        }
+
+        // Only deltas applied while the weapon is processing this contact count toward a hit.
+        internal float? BeginHit()
+        {
+            float? previousDamage = _hitDamage;
+            _hitDamage = 0f;
+            return previousDamage;
+        }
+
+        internal float EndHit(float? previousDamage)
+        {
+            float damage = _hitDamage.GetValueOrDefault();
+            _hitDamage = previousDamage;
+            return damage;
+        }
+
+        public bool ApplyInstantDelta(StatDelta delta, BaseGameEntityComponent source, EffectKey key)
+        {
+            if (!_hitDamage.HasValue || _remainingHits == 0 || !isActiveAndEnabled || Invulnerable ||
+                delta.stat != ResourceStatType.Health || delta.target != StatTarget.Current || !(delta.amount < 0f))
+                return false;
+
+            _hitDamage -= delta.amount;
+            return true;
+        }
+
+        internal void CompleteHit(float damage, TriggerHitInfo hit)
+        {
+            if (_remainingHits == 0 || !Entity.EntityAlive || !isActiveAndEnabled ||
+                !(damage > 0f && damage >= minDamagePerHit)) return;
+
+            if (--_remainingHits > 0) return;
+
+            var direction = hit.TryGetEntityTarget(out var hitEntity) && hitEntity == Entity
+                ? hit.ImpactDirection
+                : _box.bounds.center - hit.Position;
+            Shatter(direction);
+            Entity.SetKilled(this, true);
+        }
+
+        private void OnEntityDeath(BaseGameEntityComponent entity)
+        {
+            if (entity.EntityAlive) return;
+
+            if (ReadItemState != ProgressItemState.Completed) Announce(ProgressItemState.Completed);
+            if (isActiveAndEnabled && _remainingHits > 0)
+                Shatter(Vector3.zero);
+        }
+
+        private void Shatter(Vector3 impactDirection)
+        {
+            _remainingHits = 0;
+            _visuals.Shatter(impactDirection);
+
+            foreach (var renderer in GetComponentsInChildren<Renderer>())
+                if (renderer is MeshRenderer or SkinnedMeshRenderer) renderer.enabled = false;
+            foreach (var collider in GetComponentsInChildren<Collider>())
+                collider.enabled = false;
+            _effectController.SetKilled(this, true);
+        }
+    }
+}

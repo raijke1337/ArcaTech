@@ -70,13 +70,17 @@ namespace Arcatech.Units
             if (!TryGetComponent(out _participant)) _participant = gameObject.AddComponent<CombatParticipant>();
 
             behavior.GetVariable("CombatState", out var combatState);
-            _combateventChannel = combatState.ObjectValue as EnterCombatEventChannel;
-            if (_combateventChannel == null)
+            if (combatState != null)
             {
-                Debug.Log($"Cast failed! {entity.GetName}");
-                return;
+                _combateventChannel = combatState.ObjectValue as EnterCombatEventChannel;
+                if (_combateventChannel == null)
+                {
+                    Debug.Log($"Cast failed! {entity.GetName}");
+                    return;
+                }
+                _combateventChannel.Event += OnCombatStateChanged;
             }
-            _combateventChannel.Event += OnCombatStateChanged;
+
             behavior.GetVariable("StartingPosition", out _start);
             
             stats.RegisterStatsViewer(this);

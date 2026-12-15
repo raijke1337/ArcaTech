@@ -54,7 +54,7 @@ namespace Arcatech.Usables
 
                 if (unit == user && !_affectUser) continue;
                 if (unit == initTarget && !_affectInitialTarget) continue;
-                if (unit.TryGetComponent<DestructibleComponent>(out var destructible) && destructible.isActiveAndEnabled &&
+                if (unit.TryGetComponent<DestructibleEntity>(out var destructible) && destructible.isActiveAndEnabled &&
                     !(destructiblesHit ??= new HashSet<BaseGameEntityComponent>()).Add(unit)) continue;
                 
                 Debug.Log($"Applying {effects.Count} effects to {unit.GetName}, triggered by hit on {hit.TargetCollider}");

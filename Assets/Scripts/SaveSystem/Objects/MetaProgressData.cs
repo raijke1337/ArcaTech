@@ -27,6 +27,7 @@ namespace Arcatech.SaveSystem
         /// остаётся костюм из пресета. EntityInventoryComponent (use save system) надевает его
         /// поверх стартовой экипировки - и в главном меню, и на старте уровня.</summary>
         public string equippedCostumeID;
+        public Dictionary<string, int> costumeHealthByID = new();
 
         // Чертёж: найден на уровне -> разблокирован в Мастерской за детали.
         public HashSet<string> foundCostumeBlueprints = new();

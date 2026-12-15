@@ -1,55 +1,67 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+
 namespace Arcatech.Managers
 {
     public class HitstopPlayer : GenericLazySingleton<HitstopPlayer>
     {
+        private readonly Dictionary<object, float> _requests = new();
         private Coroutine _routine;
-        private float _savedTimeScale = 1f;
+        private float _savedTimeScale;
         private float _savedFixedDt;
 
-        public void PlayHitstop(float realtime, float speedFraction)
+        public void BeginSlowMotion(object owner, float speedFraction)
         {
-            // Перезаписываем предыдущий hitstop, если ещё идёт
-            if (_routine != null)
-                StopCoroutine(_routine);
-            else
+            if (_requests.Count == 0)
             {
-                // Сохраняем "чистое" значение только если сейчас не внутри другого hitstop —
-                // иначе при перезаписи мы бы сохранили уже уменьшенный timeScale.
                 _savedTimeScale = Time.timeScale;
                 _savedFixedDt = Time.fixedDeltaTime;
             }
-
-            _routine = StartCoroutine(Routine(realtime, speedFraction));
+            _requests[owner] = Mathf.Clamp(speedFraction, 0.001f, 1f);
+            ApplySpeed();
         }
 
-        /// <summary>
-        /// Немедленно прерывает текущий hitstop и восстанавливает исходный timeScale.
-        /// Нужно, когда событие, вызвавшее hitstop, завершилось раньше таймера
-        /// (например, игрок успешно нажал кнопку в QTE до истечения slowmo).
-        /// </summary>
+        public void EndSlowMotion(object owner)
+        {
+            if (_requests.Remove(owner)) ApplySpeed();
+        }
+
+        private void ApplySpeed()
+        {
+            float factor = 1;
+            foreach (float request in _requests.Values) factor = Mathf.Min(factor, request);
+            Time.timeScale = _savedTimeScale * factor;
+            Time.fixedDeltaTime = _savedFixedDt * factor;
+        }
+
+        public void PlayHitstop(float realtime, float speedFraction)
+        {
+            if (_routine != null) StopCoroutine(_routine);
+            BeginSlowMotion(this, speedFraction);
+            _routine = StartCoroutine(Routine(realtime));
+        }
+
         public void StopHitstop()
         {
-            if (_routine == null) return;
-
-            StopCoroutine(_routine);
+            if (_routine != null) StopCoroutine(_routine);
             _routine = null;
-
-            Time.timeScale = _savedTimeScale;
-            Time.fixedDeltaTime = _savedFixedDt;
+            EndSlowMotion(this);
         }
 
-        private IEnumerator Routine(float realtime, float speedFraction)
+        private IEnumerator Routine(float realtime)
         {
-            Time.timeScale      = speedFraction;
-            Time.fixedDeltaTime  = _savedFixedDt * speedFraction;
-
             yield return new WaitForSecondsRealtime(realtime);
-
-            Time.timeScale      = _savedTimeScale;
-            Time.fixedDeltaTime  = _savedFixedDt;
             _routine = null;
+            EndSlowMotion(this);
+        }
+
+        private void OnDisable()
+        {
+            StopHitstop();
+            if (_requests.Count == 0) return;
+            _requests.Clear();
+            ApplySpeed();
         }
     }
 }

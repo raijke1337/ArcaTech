@@ -81,7 +81,7 @@ namespace SpankyBoy.JuiceUI.Free
             }
         }
 
-        void OnEnable()
+        protected virtual void OnEnable()
         {
             if (playInOnEnable)
             {
@@ -89,7 +89,7 @@ namespace SpankyBoy.JuiceUI.Free
             }
         }
 
-        void OnDisable()
+        protected virtual void OnDisable()
         {
             // Объект выключили посреди анимации - не даём твину доиграть на выключенном объекте.
             KillCurrentSequence();

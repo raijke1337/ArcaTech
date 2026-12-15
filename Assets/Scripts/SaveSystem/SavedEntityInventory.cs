@@ -10,6 +10,8 @@ namespace Arcatech.SaveSystem
     public class SavedEntityInventory : IEntityItemsList
     {
         public string EntityID;
+        public string CostumeID;
+        public int? CostumeHealth;
         public List<string> EntityEquipmentIDs = new();
         public string[] EntityItemIDs = Array.Empty<string>();
         public int[] EntityItemsCount = Array.Empty<int>();
@@ -24,6 +26,8 @@ namespace Arcatech.SaveSystem
             if (other == null) throw new ArgumentNullException(nameof(other));
 
             EntityID = other.EntityID;
+            CostumeID = other.CostumeID;
+            CostumeHealth = other.CostumeHealth;
             EntityEquipmentIDs = other.EntityEquipmentIDs != null
                 ? new List<string>(other.EntityEquipmentIDs)
                 : new List<string>();
@@ -42,10 +46,14 @@ namespace Arcatech.SaveSystem
             var result = new SavedEntityInventory { EntityID = entityID };
             if (model == null) return result;
 
-            result.EntityEquipmentIDs = model.ListEquipped
-                .Where(e => e != null)
-                .Select(e => e.ID)
-                .ToList();
+            foreach (var equipment in model.ListEquipped)
+            {
+                if (equipment == null) continue;
+                result.EntityEquipmentIDs.Add(equipment.ID);
+                if (equipment.Slot != ItemSlot.Costume) continue;
+                result.CostumeID = equipment.ID;
+                result.CostumeHealth = equipment.SuitHealth;
+            }
 
             var counts = new Dictionary<string, int>();
             foreach (var pair in model.ListInventory)
@@ -68,6 +76,8 @@ namespace Arcatech.SaveSystem
             foreach (var equip in EntityEquipmentIDs)
             {
                 var item = DataManager.Instance.MakeItem(equip, owner);
+                if (item is Equipment costume && costume.Slot == ItemSlot.Costume && equip == CostumeID)
+                    costume.SuitHealth = CostumeHealth;
                 if (item != null) equipList.Add(item);
             }
             return equipList;

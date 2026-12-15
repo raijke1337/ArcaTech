@@ -26,6 +26,7 @@ public class ItemSOEditor : Editor
     private SerializedProperty categoryProp;
     private SerializedProperty itemPrefabProp;
     private SerializedProperty slotProp;
+    private SerializedProperty durabilityProp;
     private SerializedProperty stanceProp;
     private SerializedProperty statModifiersProp;
     private SerializedProperty periodicDeltasProp;
@@ -48,6 +49,7 @@ public class ItemSOEditor : Editor
         // EquipSO properties
         itemPrefabProp = serializedObject.FindProperty("itemPrefab");
         slotProp = serializedObject.FindProperty("slot");
+        durabilityProp = serializedObject.FindProperty(nameof(EquipSO.durability));
         stanceProp = serializedObject.FindProperty("stance");
         statModifiersProp = serializedObject.FindProperty("statModifiers");
         periodicDeltasProp = serializedObject.FindProperty("periodicDeltas");
@@ -379,6 +381,17 @@ public class ItemSOEditor : Editor
                     EditorGUILayout.PropertyField(slotProp, new GUIContent("Equipment Slot"));
                 }
                 
+                if (durabilityProp != null && slotProp != null && !slotProp.hasMultipleDifferentValues
+                    && slotProp.intValue == (int)Arcatech.ItemSlot.Costume)
+                {
+                    EditorGUILayout.Space();
+                    EditorGUILayout.LabelField("Armor Durability", EditorStyles.boldLabel);
+                    EditorGUILayout.PropertyField(durabilityProp.FindPropertyRelative(nameof(SuitDurability.maxHealth)));
+                    EditorGUILayout.PropertyField(durabilityProp.FindPropertyRelative(nameof(SuitDurability.damagedAt)));
+                    EditorGUILayout.PropertyField(durabilityProp.FindPropertyRelative(nameof(SuitDurability.destroyedAt)));
+                    EditorGUILayout.Space();
+                }
+
                 if (stanceProp != null)
                 {
                     EditorGUILayout.PropertyField(stanceProp, new GUIContent("Weapon Stance"));

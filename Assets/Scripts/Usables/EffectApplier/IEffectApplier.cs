@@ -32,7 +32,7 @@ namespace Arcatech.Usables
         protected void ApplyToTarget(BaseGameEntityComponent user, BaseGameEntityComponent target,
             TriggerHitInfo hit, List<ActionResult> effects, bool applyAtHitPosition)
         {
-            target.TryGetComponent<DestructibleComponent>(out var destructible);
+            target.TryGetComponent<DestructibleEntity>(out var destructible);
             float? previousDamage = destructible != null ? destructible.BeginHit() : null;
             float damage = 0f;
             try

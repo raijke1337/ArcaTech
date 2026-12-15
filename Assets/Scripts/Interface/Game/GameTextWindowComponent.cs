@@ -8,6 +8,7 @@ using SpankyBoy.JuiceUI.Free;
 using TMPro;
 using UnityEngine;
 
+
 public class GameTextWindowComponent : ValidatedMonoBehaviour
 {
     [Space, Header("Text settings")]
