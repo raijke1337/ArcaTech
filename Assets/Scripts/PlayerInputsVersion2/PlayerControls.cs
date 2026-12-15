@@ -104,7 +104,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": ""AimDirection"",
-                    ""type"": ""Value"",
+                    ""type"": ""PassThrough"",
                     ""id"": ""5b7a8052-1242-4751-886d-813dd17bf1c5"",
                     ""expectedControlType"": ""Vector2"",
                     ""processors"": """",

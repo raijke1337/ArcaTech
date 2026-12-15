@@ -94,6 +94,8 @@ namespace Arcatech.UI
             if (view != null && glyphs != null) view.SetSpriteAsset(glyphs.SpriteAsset);
         }
 
+        internal Func<ITargetTooltip, bool> PresentCursor;
+
         private void LateUpdate()
         {
             PlayerInputGateway gateway = PlayerInputGateway.Instance;
@@ -101,13 +103,14 @@ namespace Arcatech.UI
             InputDevice device = gateway != null ? gateway.LastUsedDevice : null;
 
             ITargetTooltip next = null;
-            if (TooltipsEnabled && !Suppressed && view != null)
+            if (TooltipsEnabled && !Suppressed && (view != null || PresentCursor != null))
             {
                 next = kind == InputDeviceKind.Gamepad
                     ? (showInRangeOnGamepad ? PickInRange() : null)
                     : PickUnderPointer();
             }
 
+            if (PresentCursor?.Invoke(next) == true || !view) next = null;
             Apply(next, kind, device, gateway);
         }
 

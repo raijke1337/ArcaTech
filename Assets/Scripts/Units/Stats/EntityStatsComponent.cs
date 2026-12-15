@@ -674,8 +674,11 @@ namespace Arcatech.Stats
         public float GetMax(ResourceStatType stat) => stats.TryGetValue(stat, out var sr) ? sr.max : 0f;
         public float GetBaseMax(ResourceStatType stat) => stats.TryGetValue(stat, out var sr) ? sr.baseMax : 0f;
 
-        public bool CanApplyCost(AppliedStatsDeltaEffect cost)
+        public bool CanApplyCost(AppliedStatsDeltaEffect cost) => CanApplyCost(cost, out _);
+
+        public bool CanApplyCost(AppliedStatsDeltaEffect cost, out bool insufficientEnergy)
         {
+            insufficientEnergy = false;
             if (cost?.instantDeltas == null || cost.instantDeltas.Count == 0) return true;
 
             var neededByStat = new Dictionary<ResourceStatType, float>();
@@ -686,15 +689,17 @@ namespace Arcatech.Stats
                 neededByStat[d.stat] = sum + d.amount;
             }
 
+            bool affordable = true;
             foreach (var kvp in neededByStat)
             {
-                if (!stats.TryGetValue(kvp.Key, out var sr)) return false;
-                float required = -kvp.Value;
-                float available = Mathf.Max(0f, sr.current - sr.minClamp);
-                if (required > available) return false;
+                float available = stats.TryGetValue(kvp.Key, out var sr)
+                    ? Mathf.Max(0f, sr.current - sr.minClamp) : 0f;
+                if (-kvp.Value <= available) continue;
+                affordable = false;
+                if (kvp.Key == ResourceStatType.Energy) insufficientEnergy = true;
             }
 
-            return true;
+            return affordable;
         }
 
         #endregion

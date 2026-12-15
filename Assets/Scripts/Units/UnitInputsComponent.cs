@@ -23,6 +23,7 @@ namespace Arcatech
         private readonly List<IUnitCommandValidator> _commandValidators = new();
         private readonly List<IUnitCommandPerformer> _commandPerformers = new();
 
+        internal event System.Action EnergyRejected;
         private bool _killed;
 
         public Vector3 InputMovement { get; protected set; }
@@ -48,6 +49,9 @@ namespace Arcatech
                         command,
                         out string info))
                 {
+                    if (validator is UsablesCasterComponent { InsufficientEnergy: true } && this is PlayerUnitInputsComponent)
+                        EnergyRejected?.Invoke();
+
                     foreach (IUnitCommandPerformer performer in _commandPerformers)
                     {
                         performer.DoUnitCommand(command, false);

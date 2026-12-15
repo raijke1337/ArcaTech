@@ -151,8 +151,11 @@ namespace Arcatech.Items
 
         #endregion
 
+        internal bool InsufficientEnergy { get; private set; }
+
         public bool CanDoUnitCommand(UnitCommand command, out string info)
         {
+            InsufficientEnergy = false;
             info = $"No usable for action type {command}";
             if (command.Type == UnitActionType.Movement || command.Type == UnitActionType.Jump || command.Type == UnitActionType.Use)
                 return true;
@@ -163,7 +166,8 @@ namespace Arcatech.Items
 
             if (_stats)
             {
-                ok = _stats.CanApplyCost(usable.GetCost);
+                ok = _stats.CanApplyCost(usable.GetCost, out bool missingEnergy);
+                InsufficientEnergy = missingEnergy;
                 if (!ok)
                 {
                     info = "Can't apply cost";

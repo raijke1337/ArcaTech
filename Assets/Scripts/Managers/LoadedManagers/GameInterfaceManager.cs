@@ -74,6 +74,7 @@ namespace Arcatech.Managers
             EventBus<PauseToggleEvent>.Register(_pauseToggleBind);
 
             Tooltips.Bind(floatingTooltip);
+            Tooltips.PresentCursor = UpdateCrosshairPosition;
             Tooltips.TooltipsEnabled = showTooltip;
             Tooltips.Suppressed = _tooltipsSuppressed || _armorReaction;
         }
@@ -90,29 +91,21 @@ namespace Arcatech.Managers
             if (gameplayCamera == null)
                 gameplayCamera = Camera.main;
 
-            if (crosshair != null)
-            {
-                _crosshairRect = crosshair.GetComponent<RectTransform>();
-                _crosshairCanvas = crosshair.GetComponentInParent<Canvas>();
-
-                crosshair.CurrentTarget = null;
-                crosshair.gameObject.SetActive(false);
-            }
+            if (crosshair) crosshair.Hide();
         }
 
         private void OnDisable()
         {
+            if (_playerInputs) _playerInputs.EnergyRejected -= WarnNoEnergy;
+            _playerInputs = null;
+            _connectedInput = null;
+            if (tooltipController) tooltipController.PresentCursor = null;
+            if (crosshair) crosshair.Hide();
             if (_reactionInput) _reactionInput.SetInputSuspended(false);
             _reactionInput = null;
             _armorReaction = false;
             EventBus<PauseToggleEvent>.Deregister(_pauseToggleBind);
         }
-
-        private void LateUpdate()
-        {
-            UpdateCrosshairPosition();
-        }
-
 
         #region game dialogues and texts
 
@@ -184,8 +177,13 @@ namespace Arcatech.Managers
         [SerializeField] private CrosshairComponent crosshair;
         [SerializeField] private Camera gameplayCamera;
 
-        private RectTransform _crosshairRect;
-        private Canvas _crosshairCanvas;
+        private PlayerInputGateway _connectedInput;
+        private PlayerUnitInputsComponent _playerInputs;
+        private InputActionMap _gameplay;
+        private ITargetTooltip _promptSource;
+        private string _binding, _caption;
+        private BaseGameEntityComponent _checkedTarget;
+        private ManualInteractionTrigger _finisherTrigger;
 
         private TargetTooltipController Tooltips
         {
@@ -246,7 +244,7 @@ namespace Arcatech.Managers
                 playerPanel.gameObject.SetActive(true);
                 playerPanel.Show();
             }
-            if (crosshair) LockOnTarget(crosshair.CurrentTarget);
+
         }
 
         /// <summary>Временно скрыть все подсказки (итоги уровня, кат-сцены).</summary>
@@ -262,85 +260,80 @@ namespace Arcatech.Managers
                 return;
 
             crosshair.CurrentTarget = target;
-
-            bool shouldShow = showCrosshair && target != null && !_armorReaction && !_playerDead;
-
-            crosshair.gameObject.SetActive(shouldShow);
-
         }
 
-        private void UpdateCrosshairPosition()
+        public void WarnNoEnergy()
         {
-            if (!showCrosshair ||
-                crosshair == null ||
-                !crosshair.gameObject.activeSelf)
+            if (crosshair && showCrosshair && !_paused && !_playerDead) crosshair.Warn();
+        }
+
+        private bool UpdateCrosshairPosition(ITargetTooltip hover)
+        {
+            if (!crosshair) return false;
+            var input = PlayerInputGateway.Instance;
+            if (input && input != _connectedInput)
             {
-                return;
+                if (_playerInputs) _playerInputs.EnergyRejected -= WarnNoEnergy;
+                _connectedInput = input;
+                _playerInputs = input.GetComponent<PlayerUnitInputsComponent>();
+                if (_playerInputs) _playerInputs.EnergyRejected += WarnNoEnergy;
+                _gameplay = input.Actions?.FindActionMap("Game");
             }
-
-            BaseGameEntityComponent target = crosshair.CurrentTarget;
-
-            if (target == null ||
-                !target.gameObject.activeInHierarchy ||
-                target.EffectSpawn == null)
+            if (!showCrosshair || !input || _gameplay == null || !_gameplay.enabled || _paused || _playerDead ||
+                _armorReaction || _levelCompleted || _tooltipsSuppressed)
             {
-                LockOnTarget(null);
-                return;
+                crosshair.Hide();
+                return false;
             }
-
-            if (gameplayCamera == null)
-                gameplayCamera = Camera.main;
-
-            if (gameplayCamera == null)
-                return;
-
-            if (_crosshairRect == null)
-                _crosshairRect = crosshair.GetComponent<RectTransform>();
-
-            if (_crosshairCanvas == null)
-                _crosshairCanvas = crosshair.GetComponentInParent<Canvas>();
-
-            if (_crosshairRect == null || _crosshairCanvas == null)
-                return;
-
-            Vector3 screenPosition = gameplayCamera.WorldToScreenPoint(
-                target.EffectSpawn.position);
-
-            // Цель за камерой — прицел не показываем.
-            if (screenPosition.z <= 0f)
+            if (!gameplayCamera) gameplayCamera = Camera.main;
+            if (!gameplayCamera) { crosshair.Hide(); return false; }
+            bool mouse = input.ActiveDeviceKind == InputDeviceKind.KeyboardMouse && Mouse.current != null;
+            Vector2 point = mouse ? Mouse.current.position.ReadValue() : gameplayCamera.pixelRect.center;
+            var target = crosshair.CurrentTarget;
+            if (!target || !target.gameObject.activeInHierarchy || !target.EffectSpawn) target = null;
+            if (_checkedTarget != target)
             {
-                crosshair.gameObject.SetActive(false);
-                return;
+                _checkedTarget = target;
+                _finisherTrigger = null;
+                if (target && crosshair.finisher)
+                    foreach (var trigger in target.GetComponentsInChildren<ManualInteractionTrigger>(true))
+                        if (trigger.GetInfo == crosshair.finisher) { _finisherTrigger = trigger; break; }
             }
-
-            RectTransform parentRect = _crosshairRect.parent as RectTransform;
-
-            if (parentRect == null)
-                return;
-
-            Camera canvasCamera = null;
-
-            if (_crosshairCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            bool finish = hover != null && crosshair.finisher && hover.GetInfo == crosshair.finisher;
+            if (finish && hover is Component area && (mouse || !target || area.transform.IsChildOf(target.transform)))
             {
-                canvasCamera = _crosshairCanvas.worldCamera != null
-                    ? _crosshairCanvas.worldCamera
-                    : gameplayCamera;
+                var owner = area.GetComponentInParent<BaseGameEntityComponent>();
+                crosshair.Present(CrosshairComponent.Mode.Finisher,gameplayCamera,point,mouse,
+                    owner ? owner.transform : area.transform,
+                    owner && owner.EffectSpawn ? owner.EffectSpawn.position : hover.TooltipAnchor);
+                return true;
             }
-
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                    parentRect,
-                    screenPosition,
-                    canvasCamera,
-                    out Vector2 localPosition))
+            if (mouse && hover != null && !finish)
             {
-                return;
+                if (!ReferenceEquals(_promptSource,hover))
+                {
+                    _promptSource = hover;
+                    _binding = InputPromptFormatter.Format("{Interact}",input.Actions,input.ActiveDeviceKind,
+                        input.LastUsedDevice,null).Trim('[',']');
+                    string body = hover.TooltipBody?.Replace("{Interact}","").Trim();
+                    _caption = string.IsNullOrEmpty(body) ? hover.TooltipTitle : body;
+                    if (string.IsNullOrEmpty(_caption)) _caption = "Interact";
+                }
+                crosshair.Present(CrosshairComponent.Mode.Interaction,gameplayCamera,point,true,
+                    binding:_binding,caption:_caption,source:hover as UnityEngine.Object);
+                return true;
             }
-
-            _crosshairRect.anchoredPosition = localPosition;
-
-            // Если цель снова оказалась перед камерой — показываем прицел.
-            if (!crosshair.gameObject.activeSelf)
-                crosshair.gameObject.SetActive(true);
+            _promptSource = null;
+            if (target)
+            {
+                bool canFinish = _finisherTrigger && _finisherTrigger.CanShowTooltip;
+                crosshair.Present(canFinish ? CrosshairComponent.Mode.Finisher : CrosshairComponent.Mode.Locked,
+                    gameplayCamera,point,mouse,target.transform,target.EffectSpawn.position);
+            }
+            else if (mouse || crosshair.WarningActive)
+                crosshair.Present(CrosshairComponent.Mode.Free,gameplayCamera,point,mouse);
+            else crosshair.Hide();
+            return finish;
         }
 
         #endregion
