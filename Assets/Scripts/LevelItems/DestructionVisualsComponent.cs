@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Arcatech.Stats;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Serialization;
@@ -223,7 +224,8 @@ namespace Arcatech
                 else continue;
 
                 var pose = renderer.transform;
-                var piece = CreatePiece(source, mesh, renderer.sharedMaterials, pose.position, pose.rotation, pose.lossyScale);
+                var piece = CreatePiece(source, mesh, DamageFeedbackComponent.GetFragmentMaterials(renderer),
+                    pose.position, pose.rotation, pose.lossyScale);
                 var box = piece.AddComponent<BoxCollider>();
                 box.center = mesh.bounds.center;
                 box.size = Vector3.Max(mesh.bounds.size * 0.85f, Vector3.one * 0.001f);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Arcatech.Stats;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -23,7 +24,8 @@ namespace Arcatech
             foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
             {
                 if (filter.sharedMesh != null && filter.TryGetComponent<MeshRenderer>(out var renderer) && renderer.enabled)
-                    CaptureSurface(filter.sharedMesh, renderer.sharedMaterials, worldToBox * filter.transform.localToWorldMatrix);
+                    CaptureSurface(filter.sharedMesh, DamageFeedbackComponent.GetFragmentMaterials(renderer),
+                        worldToBox * filter.transform.localToWorldMatrix);
             }
 
             _fillBoxCuts = _surfaces.Count == 0 || CoversBoxFaces();
@@ -34,7 +36,8 @@ namespace Arcatech
             _box = new Bounds(Vector3.zero, size);
             _cutMaterial = cutMaterial ? cutMaterial : GraphicsSettings.currentRenderPipeline?.defaultMaterial;
             var worldToBox = Matrix4x4.TRS(center, skin.transform.rotation, Vector3.one).inverse;
-            CaptureSurface(baked, skin.sharedMaterials, worldToBox * skin.transform.localToWorldMatrix);
+            CaptureSurface(baked, DamageFeedbackComponent.GetFragmentMaterials(skin),
+                worldToBox * skin.transform.localToWorldMatrix);
             // Rectangular caps would bridge empty space between paired armor pieces.
             _rimCuts = cutMaterial != null;
         }

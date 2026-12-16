@@ -10,6 +10,8 @@ namespace Arcatech.Interactions
     {
         [SerializeField] private Transform moveTargetOverride;
 
+        private Transform MoveTarget => moveTargetOverride ? moveTargetOverride : transform;
+
         [SerializeField] bool runFromEnable = false;
         [SerializeField] SerializedDOTweener tween;
         Tween cached;
@@ -38,8 +40,7 @@ namespace Arcatech.Interactions
         }
         private void OnEnable()
         {
-            if (!moveTargetOverride) moveTargetOverride = transform;
-            cached ??= tween.GetTween(moveTargetOverride).Pause();
+            cached ??= tween.GetTween(MoveTarget).Pause();
             
             if (runFromEnable)
             {

@@ -110,7 +110,9 @@ namespace Arcatech.Items
             ClearLiveEffects();
         }
 
-        public bool Damage(int points) => ChangeHealth(Health - Mathf.Max(0, points), true);
+        public bool Damage(int points) => Damage(points, true);
+        public bool Damage(int points, bool playAnimation) =>
+            ChangeHealth(Health - Mathf.Max(0, points), true, playAnimation);
         public bool Repair(int points) => ChangeHealth(Health + Mathf.Clamp(points, 0, MaxHealth - Health), false);
         public bool FullRepair() => Repair(MaxHealth);
 #if UNITY_EDITOR
@@ -126,7 +128,7 @@ namespace Arcatech.Items
         public bool RestoreBetweenLevels() => Stage == SuitDamageStage.Destroyed && SetStage(SuitDamageStage.Damaged);
         public bool SetStage(SuitDamageStage stage) => ChangeHealth(Durability.HealthAt(stage), false);
 
-        private bool ChangeHealth(int value, bool damage)
+        private bool ChangeHealth(int value, bool damage, bool playAnimation = false)
         {
             if (_equipment == null) return false;
             int previous = Health;
@@ -138,7 +140,8 @@ namespace Arcatech.Items
             if (next != Stage)
             {
                 SetStageInternal(next);
-                if (damage) QueueReaction();
+                if (damage && playAnimation) QueueReaction();
+                else if (damage) _visuals?.BreakTo(Stage);
                 else
                 {
                     FinishReaction();

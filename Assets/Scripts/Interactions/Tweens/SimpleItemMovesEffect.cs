@@ -11,12 +11,30 @@ namespace Arcatech.Interactions
         [SerializeField] private Transform target;
         Tween cached;
 
+        [Header("Blocking override, looped Tween will cause errors.")] [SerializeField]
+        private bool blockUntilCompleted = false;
+
+        public override bool IsBlocking => blockUntilCompleted;
+
+        public override bool IsBlockingComplete =>
+            !blockUntilCompleted || cached == null || !cached.IsActive() || cached.IsComplete();
+
+        private void PlayTween()
+        {
+            // The target may have moved before this effect is triggered.
+            cached ??= tween.GetTween(target ? target : transform);
+            if (blockUntilCompleted && cached.Loops() == -1)
+            {
+                Debug.LogWarning($"Tween {cached} is infinite! {this} will not block interactions");
+                blockUntilCompleted = false;
+            }
+            cached.Play();
+        }
+
         private void OnEnable()
         {
-            if (!target) target = transform;
-            cached = tween.GetTween(transform);
-            cached.Rewind();
-            if (playOnEnable)  cached.Play();
+            if (playOnEnable)
+                PlayTween();
         }
 
         public override void Play(InteractionContext ctx)
@@ -24,7 +42,7 @@ namespace Arcatech.Interactions
             switch (ctx.State)
             {
                 case InteractionState.Success:
-                    cached.Play();
+                    PlayTween();
                     break;
                 default:
                     throw new  System.NotImplementedException();

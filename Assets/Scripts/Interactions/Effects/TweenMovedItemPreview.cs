@@ -40,7 +40,7 @@ namespace Arcatech.Interactions
         {
             if (tween == null) return;
 
-            Transform t = transform;
+            Transform t = MoveTarget;
             Vector3 start = useCustomStart ? customStartPosition : t.position;
 
             // Build points to draw

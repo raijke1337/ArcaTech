@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5120659431271417419
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8471814654719757791}
+  m_Layer: 6
+  m_Name: EffectSpawn
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8471814654719757791
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5120659431271417419}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.89, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 40640390865327336}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8824734337882406758
 GameObject:
   m_ObjectHideFlags: 0
@@ -160,6 +191,7 @@ Transform:
   - {fileID: 4901932282002440603}
   - {fileID: 5927591520686280399}
   - {fileID: 4804337315879367622}
+  - {fileID: 8471814654719757791}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1040243800378496251
@@ -347,7 +379,7 @@ MonoBehaviour:
   _rb: {fileID: 944089804924973816}
   setKinematic: 1
   entitySide: 2
-  effectSpawn: {fileID: 40640390865327336}
+  effectSpawn: {fileID: 8471814654719757791}
   destroyOnDeath: 1
   timerToDestroy: 2
   _showDebugs: 0
@@ -710,6 +742,7 @@ MonoBehaviour:
   interactorAlignTransform: {fileID: 40640390865327336}
   alignInteractor: 1
   disableInteractorCollisionDuringPlay: 1
+  interactorCollisionToIgnore: {fileID: 0}
   affectsInteractorState: 1
 --- !u!114 &3422018042583754331
 MonoBehaviour:

@@ -16,6 +16,8 @@ namespace Arcatech.Interactions
         [SerializeField] protected TriggerTrackerComponent triggerTrackerComponent;
         [SerializeField,Self] protected InteractableComponent interactableComponent;
 
+        internal TriggerTrackerComponent AssignedTracker => triggerTrackerComponent;
+
         [Space, Header("Timer")] [SerializeField]
         [Tooltip("0 means doesn't expire"),Range(0,60)]private float expirationTime = 0f;
         [SerializeField] bool destroyAfterExpiry = false;

@@ -92,7 +92,7 @@ namespace Arcatech.Items
             var reaction = Stage == SuitDamageStage.Destroyed ? destroyedReaction : damagedReaction;
             var animator = _context?.Animator;
             if (!isActiveAndEnabled || _transition == null || !animator || !animator.isActiveAndEnabled ||
-                !baseReactionClip || !reaction.clip || !SuitDamageInterruptCondition.CanReact(_context) ||
+                !baseReactionClip || !reaction.clip || _context.DeadState ||
                 !animator.HasState(ReactionState.animatorLayer, Animator.StringToHash(ReactionState.animatorStateName)))
             {
                 FinishReaction();
@@ -106,6 +106,8 @@ namespace Arcatech.Items
 
         private void TryArmTransition()
         {
+            // Interaction and stun can span several FSM states. Keep the stage pending until exit.
+            if (!SuitDamageInterruptCondition.CanReact(_context)) return;
             var animator = _context.Animator;
             int layer = ReactionState.animatorLayer;
             // HasCompleted reads the outgoing state's time until the crossfade to idle is over.
@@ -122,13 +124,7 @@ namespace Arcatech.Items
         public void OnStateEntered(UnitState state, StateMachineContext context)
         {
             if (_recoveryState != null && state != _recoveryState) ReleaseReactionLocks();
-            if (CurrentReaction == null) return;
-            if (state != _transition.NextState)
-            {
-                // A higher-priority transition (death or stun) won this frame.
-                FinishReaction();
-                return;
-            }
+            if (CurrentReaction == null || state != _transition.NextState) return;
 
             _context.SuitDamageInterruptQueued = false;
             context.InterruptQueued = false;
@@ -184,7 +180,7 @@ namespace Arcatech.Items
             }
             if (!_playing)
             {
-                if (!SuitDamageInterruptCondition.CanReact(_context)) FinishReaction();
+                if (_context.DeadState) FinishReaction();
                 else if (!_context.SuitDamageInterruptQueued) TryArmTransition();
                 return;
             }
