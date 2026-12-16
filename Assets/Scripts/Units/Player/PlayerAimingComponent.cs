@@ -17,17 +17,29 @@ namespace Arcatech.Units.Control
         IKillableComponent
     {
         [Header("Aim")]
+        [Tooltip("Высота плоскости свободного наведения мышью относительно позиции игрока, в мировых единицах.")]
         [SerializeField] private float aimOffset;
+        [Tooltip("Слои поиска целей. При запуске Awake заменяет это значение маской из DataManager.GameRules.ValidHitsLayer.")]
         [SerializeField] private LayerMask targetMask;
+        [Tooltip("Предельная дистанция захвата и удержания цели в мировых единицах. Проверяется для мыши и геймпада.")]
         [SerializeField, Min(0f)] private float searchRadius = 15f;
+        [Tooltip("Максимальное отклонение от направления правого стика в градусах в каждую сторону. 45° задаёт сектор 90°.")]
         [SerializeField, Range(0f, 180f)] private float searchAngle = 45f;
 
+        [Header("Mouse")]
+        [Tooltip("Сколько секунд удерживать врага после первого ухода мыши с его коллайдера. Другой враг выбирается сразу. 0 отключает задержку.")]
+        [SerializeField, Min(0f)] private float mouseTargetGracePeriod = .25f;
+
         [Header("Gamepad")]
+        [Tooltip("Минимальное отклонение правого стика для наведения, от 0 до 1. Чем выше значение, тем сильнее нужно отклонить стик.")]
         [SerializeField, Range(0f, 1f)] private float gamepadAimDeadZone = 0.2f;
+        [Tooltip("Минимальный интервал между переключениями целей правым стиком, в секундах. На мышь не влияет.")]
         [SerializeField, Min(0f)] private float targetSwitchCooldown = 0.25f;
 
         [Header("Debug")]
+        [Tooltip("Отладка выбора и сброса цели. Сейчас вызовы Debug.Log закомментированы, поэтому сообщения не выводятся.")]
         [SerializeField] private bool logTargetChanges = true;
+        [Tooltip("Предупреждать при запуске, если на персонаже и его дочерних объектах нет компонента IAim для поворота.")]
         [SerializeField] private bool logAimWarnings = true;
 
         private readonly List<IAim> _aimInterfaces = new();
@@ -40,6 +52,10 @@ namespace Arcatech.Units.Control
 
         private Vector3 _desiredLookDirection;
         private float _nextTargetSwitchTime;
+        private float _mouseLostAt = -1f;
+        private Vector2 _mousePosition;
+        private int _mouseAimFrame = -1;
+        private bool _mouseTracking;
         private bool _killed;
 
         public bool Paused { get; set; }
@@ -92,6 +108,16 @@ namespace Arcatech.Units.Control
         {
             if (Paused || _killed)
                 return;
+
+            // A moving enemy can leave a stationary pointer without an input callback.
+            if (_mouseTracking && _inputGateway && _inputGateway.ActiveDeviceKind == InputDeviceKind.Gamepad)
+                ResetMouseTracking();
+            if (_mouseTracking && _mouseAimFrame != Time.frameCount)
+            {
+                HandleMouseAim(_mousePosition);
+                ApplyAimDirection();
+                return;
+            }
 
             // Зафиксированная цель имеет абсолютный приоритет.
             // Поэтому персонаж продолжает смотреть на неё и во время бега.
@@ -153,6 +179,8 @@ namespace Arcatech.Units.Control
 
         private void HandleMouseAim(Vector2 mousePosition)
         {
+            _mousePosition = mousePosition;
+            _mouseAimFrame = Time.frameCount;
             Camera camera = GetCamera();
 
             if (camera == null)
@@ -169,6 +197,7 @@ namespace Arcatech.Units.Control
             Ray ray = camera.ScreenPointToRay(mousePosition);
 
 
+            BaseGameEntityComponent entity = null;
             if (Physics.Raycast(
                     ray,
                     out RaycastHit hit,
@@ -176,17 +205,15 @@ namespace Arcatech.Units.Control
                     targetMask,
                     QueryTriggerInteraction.Ignore))
             {
-                var entity = hit.collider.GetComponentInParent<BaseGameEntityComponent>();
+                entity = hit.collider.GetComponentInParent<BaseGameEntityComponent>();
+            }
 
-                if (IsValidTarget(entity))
-                {
-                    SetTarget(entity, "Выбрана мышью");
-
-                    _desiredLookDirection = GetPlanarDirection(
-                        entity.EffectSpawn.position - transform.position);
-
-                    return;
-                }
+            entity = ResolveMouseTarget(entity, Time.time);
+            if (entity)
+            {
+                SetTarget(entity, "Выбрана мышью");
+                _desiredLookDirection = GetPlanarDirection(entity.EffectSpawn.position - transform.position);
+                return;
             }
 
             // Нет валидной цели под курсором:
@@ -202,6 +229,32 @@ namespace Arcatech.Units.Control
                 aimPoint - transform.position);
         }
 
+        private BaseGameEntityComponent ResolveMouseTarget(BaseGameEntityComponent hit, float now)
+        {
+            if (!IsValidTarget(hit) || !hit.EntityAlive) hit = null;
+            if (hit && hit.GetEntitySide == Side.EnemySide)
+            {
+                _mouseTracking = true;
+                _mouseLostAt = -1f;
+                return hit;
+            }
+
+            if (_mouseTracking && IsValidTarget(CurrentTarget) && CurrentTarget.EntityAlive)
+            {
+                if (_mouseLostAt < 0f) _mouseLostAt = now;
+                if (now - _mouseLostAt < mouseTargetGracePeriod) return CurrentTarget;
+            }
+
+            ResetMouseTracking();
+            return hit;
+        }
+
+        private void ResetMouseTracking()
+        {
+            _mouseTracking = false;
+            _mouseLostAt = -1f;
+        }
+
         private void HandleGamepadAim(Vector2 stick)
         {
             float deadZoneSqr = gamepadAimDeadZone * gamepadAimDeadZone;
@@ -209,6 +262,7 @@ namespace Arcatech.Units.Control
             if (stick.sqrMagnitude < deadZoneSqr)
                 return;
 
+            ResetMouseTracking();
             Vector3 stickWorldDirection = ConvertStickToWorldDirection(stick);
 
             BaseGameEntityComponent targetInStickDirection =
@@ -313,6 +367,7 @@ namespace Arcatech.Units.Control
 
         private void ClearTarget(string reason)
         {
+            ResetMouseTracking();
             if (CurrentTarget == null && Mode == AimMode.Free)
                 return;
 

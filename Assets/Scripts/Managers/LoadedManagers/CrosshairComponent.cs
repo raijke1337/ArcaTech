@@ -11,38 +11,77 @@ namespace Arcatech.UI
         public enum Mode { Free, Locked, Interaction, Finisher }
         public BaseGameEntityComponent CurrentTarget { get; set; }
         [Header("Visuals")]
+        [Tooltip("Цвет скобок свободного курсора, захвата врага и взаимодействия, а также рамки подсказки и фона клавиши.")]
         public Color blue = new Color32(40,86,196,255);
+        [Tooltip("Цвет центральной точки при наведении на интерактивный объект.")]
         public Color highlight = new Color32(41,215,255,255);
+        [Tooltip("Цвет точки и стрелок боевого захвата, рамки добивания и предупреждения о нехватке энергии.")]
         public Color alert = new Color32(255,82,104,255);
+        [Tooltip("Тёмная обводка элементов прицела, фон подсказки и силуэт молнии.")]
         public Color ink = new Color32(16,19,29,255);
+        [Tooltip("Цвет текста подсказки, обозначения клавиши и стрелок добивания.")]
         public Color light = new Color32(234,244,255,255);
+        [Tooltip("Спрайт черепа над рамкой, когда врага можно добить.")]
         public Sprite skull;
+        [Tooltip("Шрифт TextMesh Pro для клавиши и текста действия.")]
         public TMP_FontAsset font;
+        [Tooltip("Ссылка на описание команды добивания. По совпадению с описанием на триггере прицел заменяет обычную подсказку черепом.")]
         public Description finisher;
         [Header("Canvas units")]
+        [Tooltip("Расстояние от центра свободного курсора до скобок в единицах Canvas до пульсации.")]
         [Min(8)] public float freeRadius = 12;
+        [Tooltip("Отступ с каждой стороны интерактивного объекта в единицах Canvas. Итоговый размер зависит от габаритов объекта и ограничений рамки.")]
         [Min(10)] public float interactionRadius = 18;
+        [Tooltip("Радиус центральной точки при захвате врага и взаимодействии в единицах Canvas.")]
         [Min(1)] public float dotRadius = 4;
+        [Tooltip("Базовая толщина скобок в единицах Canvas. При захвате врага и добивании скобки на единицу толще.")]
         [Min(1)] public float stroke = 3;
+        [Tooltip("Отступ рамки от габаритов врага с каждой стороны в единицах Canvas. Применяется при захвате и добивании.")]
         [Min(0)] public float padding = 23;
-        [Tooltip("Fixed width / height of the lock and finisher frames. Both size limits apply.")]
+        [Tooltip("Отношение ширины рамки к высоте при захвате, взаимодействии и добивании. 1 — квадрат, 1,5 — ширина в полтора раза больше высоты.")]
         [Range(.5f, 2f)] public float frameAspect = 1f;
+        [Tooltip("Минимальные ширина (X) и высота (Y) рамки в единицах Canvas для небольших целей до пульсации.")]
         public Vector2 minFrame = new(96,80);
+        [Tooltip("Предельные ширина (X) и высота (Y) рамки в единицах Canvas. При сохранении пропорций срабатывает первое достигнутое ограничение.")]
         public Vector2 maxFrame = new(360,210);
+        [Tooltip("Зазор между рамкой взаимодействия и плашкой действия в единицах Canvas.")]
         [Min(4)] public float promptGap = 14;
+        [Tooltip("Максимальная ширина части плашки с текстом действия без клавиши в единицах Canvas. Длинный текст сокращается многоточием.")]
         [Min(80)] public float maxTextWidth = 300;
+        [Tooltip("Размер текста действия и клавиши в TextMesh Pro. Также задаёт высоту плашки.")]
         [Min(10)] public float fontSize = 18;
+        [Tooltip("Сторона области значка добивания над рамкой в единицах Canvas. Пропорции спрайта сохраняются.")]
         [Min(16)] public float skullSize = 36;
         [Header("Timing (seconds)")]
+        [Tooltip("Время раскрытия рамки при наведении на интерактивный объект, в секундах. Для врага используется Lock Expansion.")]
         [Min(0)] public float expansion = .14f;
+        [Tooltip("Время появления яркой точки после раскрытия рамки взаимодействия, в секундах.")]
         [Min(0)] public float dotFade = .08f;
+        [Tooltip("Время выезда подсказки действия, в секундах. Начинается после появления точки и сжатия рамки.")]
         [Min(0)] public float slide = .18f;
+        [Tooltip("Длительность одной вспышки молнии при нехватке энергии, в секундах. Меньше — чаще мигание.")]
         [Min(.05f)] public float flashPeriod = .30f;
+        [Tooltip("Количество вспышек молнии за одно предупреждение о нехватке энергии.")]
         [Range(1,5)] public int flashes = 2;
 
         [Header("Target lock (seconds)")]
+        [Tooltip("Время раскрытия боевой рамки из центра цели, в секундах. После раскрытия появляются стрелки.")]
         [Min(0)] public float lockExpansion = .18f;
+        [Tooltip("Время появления стрелок боевого захвата после раскрытия скобок, в секундах.")]
         [Min(0)] public float arrowFade = .10f;
+        [Tooltip("Время возврата рамки к рабочему размеру после расширения, в секундах. Общее для врагов, взаимодействия и добивания.")]
+        [Min(0)] public float lockSettle = .12f;
+        [Tooltip("Дополнительное расширение при захвате до возврата к рабочему размеру. 0,12 — 12 %. При достижении лимита рамка слегка сжимается внутрь.")]
+        [Range(0, .3f)] public float lockOvershoot = .12f;
+
+        [Header("Idle and held pulse")]
+        [Tooltip("Длительность одного полного цикла пульсации скобок, в секундах. Общая для свободного курсора и удержания цели.")]
+        [Min(.1f)] public float pulsePeriod = 1.25f;
+        [Tooltip("Насколько скобки сужаются при удержании врага, интерактивного объекта или цели добивания. 0,055 — 5,5 %. 0 отключает пульсацию.")]
+        [Range(0, .2f)] public float heldPulse = .055f;
+        [Tooltip("Насколько расширяются скобки свободного курсора при пульсации. 0,1 — 10 %. 0 отключает пульсацию.")]
+        [Range(0, .2f)] public float freePulse = .10f;
+        internal float pulseScale = 1f;
 
         internal Mode mode;
         internal float bracketProgress, arrowProgress;
@@ -158,10 +197,11 @@ namespace Arcatech.UI
             return true;
         }
 
-        public Vector2 FrameSize(Vector2 model, float extra = 1)
+        public Vector2 FrameSize(Vector2 model, float extra = 1, bool interaction = false)
         {
             float aspect = Mathf.Clamp(frameAspect, .5f, 2f);
-            Vector2 desired = Vector2.Max(minFrame, model + Vector2.one * (padding * 2f));
+            float margin = interaction ? interactionRadius : padding;
+            Vector2 desired = Vector2.Max(minFrame, model + Vector2.one * (margin * 2f));
             float height = Mathf.Max(desired.x / aspect, desired.y) * extra;
             float limit = Mathf.Min(maxFrame.x / aspect, maxFrame.y);
             height = Mathf.Max(48f / Mathf.Min(1f, aspect), Mathf.Min(height, limit));
@@ -169,6 +209,21 @@ namespace Arcatech.UI
         }
 
         private static float Phase(float time,float duration) => time<0?0:duration<=0?1:Mathf.SmoothStep(0,1,time/duration);
+
+        private Vector2 CaptureRadius(Vector2 model, float elapsed, float duration, bool interaction)
+        {
+            Vector2 resting = FrameSize(model, 1f, interaction) * .5f;
+            Vector2 peak = FrameSize(model, 1f + lockOvershoot, interaction) * .5f;
+            Vector2 start = interaction ? Vector2.one * freeRadius : Vector2.zero;
+            if (elapsed < duration)
+                return Vector2.Lerp(start, peak, Phase(elapsed, duration));
+
+            float settle = Phase(elapsed - duration, lockSettle);
+            // At the size cap there is no room to expand further. Pulse inward instead.
+            float clipped = Mathf.Max(0, 1f + lockOvershoot - peak.y / resting.y);
+            float dip = clipped * 2f * settle * (1f - settle);
+            return Vector2.Lerp(peak, resting, settle) * (1f - dip);
+        }
 
         public void Present(Mode next, Camera camera, Vector2 pointer, bool mouse, Transform subject = null,
             Vector3 anchor = default, string binding = "", string caption = "", Object source = null)
@@ -200,20 +255,26 @@ namespace Arcatech.UI
                 mode = next;
             }
             float t = Time.unscaledTime-entered;
-            float expand = Phase(t,expansion);
             bool interact = next==Mode.Interaction;
             bool finish = next==Mode.Finisher;
             bool acquiring = next == Mode.Locked;
             bracketProgress = acquiring ? Phase(t, lockExpansion) : 1f;
             arrowProgress = acquiring ? Phase(t - lockExpansion, arrowFade) : 1f;
-            if (acquiring)
-                radius = FrameSize(model / scale) * (.5f * bracketProgress);
+            if (acquiring || interact)
+                radius = CaptureRadius(model / scale, t, acquiring ? lockExpansion : expansion, interact);
             else if (finish)
-                radius = FrameSize(model / scale, 1 + .14f * (1 - expand)) * .5f;
+                radius = FrameSize(model / scale, 1 + lockOvershoot * (1 - Phase(t, lockSettle))) * .5f;
             else
-                radius = Vector2.one * (interact ? Mathf.Lerp(freeRadius, interactionRadius, expand) : freeRadius);
+                radius = Vector2.one * freeRadius;
+            // Only move the brackets. Keep the prompt, badge and alerts stationary.
+            float delay = acquiring ? lockExpansion + Mathf.Max(lockSettle, arrowFade)
+                : interact ? expansion + Mathf.Max(dotFade, lockSettle) + slide
+                : finish ? lockSettle : 0f;
+            float phase = Mathf.Max(0f, t - delay) / Mathf.Max(.1f, pulsePeriod);
+            float wave = .5f - .5f * Mathf.Cos(phase * 2f * Mathf.PI);
+            pulseScale = 1f + (next == Mode.Free ? freePulse : -heldPulse) * wave;
             dot = interact?Phase(t-expansion,dotFade):next==Mode.Locked?1:0;
-            reveal = interact?Phase(t-expansion-dotFade,slide):0;
+            reveal = interact ? Phase(t - expansion - Mathf.Max(dotFade, lockSettle), slide) : 0;
             warning = WarningActive ? .55f+.45f*Mathf.Cos((Time.unscaledTime-warned)*2*Mathf.PI/flashPeriod):0;
             badge.enabled = finish;
             if (finish)

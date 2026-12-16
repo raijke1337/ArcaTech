@@ -300,6 +300,14 @@ namespace Arcatech.Managers
                         if (trigger.GetInfo == crosshair.finisher) { _finisherTrigger = trigger; break; }
             }
             bool finish = hover != null && crosshair.finisher && hover.GetInfo == crosshair.finisher;
+            // A door's trigger can extend in front of the enemy hit by the combat ray.
+            // Consume the hover as well, otherwise the legacy floating tooltip still opens.
+            if (mouse && target && target.EntityAlive && target.GetEntitySide == Side.EnemySide)
+            {
+                _promptSource = null;
+                PresentCombatTarget(target, point, true);
+                return true;
+            }
             if (finish && hover is Component area && (mouse || !target || area.transform.IsChildOf(target.transform)))
             {
                 var owner = area.GetComponentInParent<BaseGameEntityComponent>();
@@ -319,21 +327,25 @@ namespace Arcatech.Managers
                     _caption = string.IsNullOrEmpty(body) ? hover.TooltipTitle : body;
                     if (string.IsNullOrEmpty(_caption)) _caption = "Interact";
                 }
-                crosshair.Present(CrosshairComponent.Mode.Interaction,gameplayCamera,point,true,
-                    binding:_binding,caption:_caption,source:hover as UnityEngine.Object);
+                var subject = hover is Component component ? component.transform : null;
+                crosshair.Present(CrosshairComponent.Mode.Interaction, gameplayCamera, point, true,
+                    subject, hover.TooltipAnchor, _binding, _caption, hover as UnityEngine.Object);
                 return true;
             }
             _promptSource = null;
             if (target)
-            {
-                bool canFinish = _finisherTrigger && _finisherTrigger.CanShowTooltip;
-                crosshair.Present(canFinish ? CrosshairComponent.Mode.Finisher : CrosshairComponent.Mode.Locked,
-                    gameplayCamera,point,mouse,target.transform,target.EffectSpawn.position);
-            }
+                PresentCombatTarget(target, point, mouse);
             else if (mouse || crosshair.WarningActive)
                 crosshair.Present(CrosshairComponent.Mode.Free,gameplayCamera,point,mouse);
             else crosshair.Hide();
             return finish;
+        }
+
+        private void PresentCombatTarget(BaseGameEntityComponent target, Vector2 point, bool mouse)
+        {
+            bool canFinish = _finisherTrigger && _finisherTrigger.CanShowTooltip;
+            crosshair.Present(canFinish ? CrosshairComponent.Mode.Finisher : CrosshairComponent.Mode.Locked,
+                gameplayCamera, point, mouse, target.transform, target.EffectSpawn.position);
         }
 
         #endregion

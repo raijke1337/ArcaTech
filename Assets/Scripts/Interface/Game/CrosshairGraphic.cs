@@ -54,8 +54,8 @@ namespace Arcatech.UI
             {
                 Vector2 up=i==0?Vector2.up:i==1?Vector2.right:i==2?Vector2.down:Vector2.left;
                 Vector2 right=Vector2.Perpendicular(up);
-                Vector2 p=up*(i%2==0?s.radius.y:s.radius.x);
-                float span=target?9*s.bracketProgress:s.mode==CrosshairComponent.Mode.Interaction?4:3;
+                Vector2 p=up*(i%2==0?s.radius.y:s.radius.x)*s.pulseScale;
+                float span=target?9*s.bracketProgress:s.mode==CrosshairComponent.Mode.Interaction?Mathf.Min(8, s.radius.x*.3f):3;
                 float bend=target?8*s.bracketProgress:span;
                 Vector2 a=p-right*span,b=p+right*span;
                 for(int pass=finish?3:1;pass>=0;pass--)

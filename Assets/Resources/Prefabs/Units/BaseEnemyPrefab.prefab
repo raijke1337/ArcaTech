@@ -56,6 +56,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5102703115630353036}
+  - {fileID: 7095284515678802637}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &3358253959190684131
@@ -132,7 +133,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec862707ea0443e2b69cf0e77a4076e9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.SaveSystem.EntityID
-  uniqueId: 
+  uniqueId: 5f7d53b7-0664-419c-b563-16d562730b0b
 --- !u!114 &493588014704688078
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -146,16 +147,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.BaseGameEntityComponent
   _pauser: {fileID: 5429428102436324088}
-  _name: 
+  _name: Small Turret
   id: {fileID: 4219814763638748832}
   _rb: {fileID: 3358253959190684131}
   setKinematic: 0
   entitySide: 2
-  effectSpawn: {fileID: 7507394785724001239}
+  effectSpawn: {fileID: 7095284515678802637}
   destroyOnDeath: 1
   timerToDestroy: 2
   _showDebugs: 0
-  targetable: 0
+  targetable: 1
   AnnounceDead:
     m_PersistentCalls:
       m_Calls: []
@@ -243,7 +244,7 @@ MonoBehaviour:
   stats: {fileID: 7098992623433518216}
   stateMachine: {fileID: 6751449872417151823}
   toKilledState: {fileID: 11400000, guid: aa806e69f163ab043a5541d5106fee78, type: 2}
-  toKnockDown: {fileID: 0}
+  toStunned: {fileID: 0}
   toDamageInterrupt: {fileID: 0}
   setDamageAnimationParameters: 0
   onDeathPlaceholder: {fileID: 0}
@@ -518,6 +519,7 @@ MonoBehaviour:
   interactorAlignTransform: {fileID: 0}
   alignInteractor: 0
   disableInteractorCollisionDuringPlay: 1
+  interactorCollisionToIgnore: {fileID: 0}
   affectsInteractorState: 1
 --- !u!114 &5125304463136380564
 MonoBehaviour:
@@ -551,6 +553,37 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.SaveSystem.EnemyProgress
   entity: {fileID: 493588014704688078}
+--- !u!1 &8580594571089728064
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7095284515678802637}
+  m_Layer: 6
+  m_Name: EffectSpawn
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7095284515678802637
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8580594571089728064}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7507394785724001239}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1613023561797431663
 PrefabInstance:
   m_ObjectHideFlags: 0
