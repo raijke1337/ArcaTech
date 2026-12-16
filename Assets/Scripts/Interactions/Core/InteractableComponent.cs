@@ -1,13 +1,10 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using Arcatech.SaveSystem;
 using ECM2;
 using KBCore.Refs;
-using Unity.U2D.Physics;
 using UnityEngine;
-using UnityEngine.Events;
 
 namespace Arcatech.Interactions
 {

@@ -145,6 +145,31 @@ namespace Arcatech.Stats
             RestoreMaterials();
         }
 
+        internal static Material[] GetFragmentMaterials(Renderer renderer)
+        {
+            var materials = renderer.sharedMaterials;
+            var feedback = renderer.GetComponentInParent<DamageFeedbackComponent>();
+            if (feedback && feedback._originalMaterials.TryGetValue(renderer, out var originals))
+                feedback.RestoreFlashSlots(materials, originals);
+            return materials;
+        }
+
+        private bool RestoreFlashSlots(IList<Material> slots, Material[] originals)
+        {
+            bool changed = false;
+            for (int i = 0; i < Mathf.Min(slots.Count, originals.Length); i++)
+            {
+                var original = originals[i];
+                if (ReferenceEquals(original, null) || !_flashMaterials.TryGetValue(original, out var flash) ||
+                    flash == original || slots[i] != flash)
+                    continue;
+
+                slots[i] = original;
+                changed = true;
+            }
+            return changed;
+        }
+
         private void RestoreMaterials()
         {
             foreach (var entry in _originalMaterials)
@@ -153,19 +178,7 @@ namespace Arcatech.Stats
                 if (renderer == null) continue;
 
                 renderer.GetSharedMaterials(_materialSlots);
-                bool changed = false;
-                for (int i = 0; i < Mathf.Min(_materialSlots.Count, entry.Value.Length); i++)
-                {
-                    var original = entry.Value[i];
-                    if (ReferenceEquals(original, null) || !_flashMaterials.TryGetValue(original, out var flash) ||
-                        flash == original || _materialSlots[i] != flash)
-                        continue;
-
-                    _materialSlots[i] = original;
-                    changed = true;
-                }
-
-                if (changed)
+                if (RestoreFlashSlots(_materialSlots, entry.Value))
                     renderer.SetSharedMaterials(_materialSlots);
             }
 

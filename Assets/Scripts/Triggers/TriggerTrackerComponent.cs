@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Arcatech.Interactions;
 using Arcatech.Units;
 using DG.Tweening;
 using KBCore.Refs;
@@ -18,6 +19,11 @@ namespace Arcatech.Triggers
 
         public void RegisterReceiver(ITriggerNotificationReceiver r)
         {
+            // A room tracker can discover interactions that are wired to their own trigger areas.
+            if (r is InteractionTrigger interaction && interaction.AssignedTracker != null &&
+                interaction.AssignedTracker != this)
+                return;
+
             _receivers.Add(r);
         }
 

@@ -58,6 +58,7 @@ namespace ArcaTech.UI
 
         private float _shakeTimer;
         private bool _isShaking;
+        private float _shakeAmplitudeActive;
         private float _shakeDurationActive;
         private Vector3 _shakeDirection;
 
@@ -110,7 +111,7 @@ namespace ArcaTech.UI
                     _shakeDirection = Random.onUnitSphere;
 
                 // Генерируем импульс: направление * сила * огибающая
-                impulseSource.GenerateImpulse(_shakeDirection * (shakeAmplitude * envelope));
+                impulseSource.GenerateImpulse(_shakeDirection * (_shakeAmplitudeActive * envelope));
 
                 if (st >= 1f) _isShaking = false;
             }
@@ -126,6 +127,7 @@ namespace ArcaTech.UI
             if (overrideDuration > 0) duration = overrideDuration;
 
             _shakeTimer = 0f;
+            _shakeAmplitudeActive = shakeAmplitude;
             _shakeDurationActive = shakeDuration > 0 ? shakeDuration : duration;
             _shakeDirection = Random.onUnitSphere;
             _isShaking = impulseSource != null;
@@ -136,13 +138,11 @@ namespace ArcaTech.UI
         {
             if (impulseSource == null) return;
 
-            float prevAmp = shakeAmplitude;
-            shakeAmplitude *= amplitudeMul;
             _shakeTimer = 0f;
+            _shakeAmplitudeActive = shakeAmplitude * amplitudeMul;
             _shakeDurationActive = overrideDuration > 0 ? overrideDuration : shakeDuration;
             _shakeDirection = Random.onUnitSphere;
             _isShaking = true;
-            shakeAmplitude = prevAmp;
         }
 
         public void StopAll()
