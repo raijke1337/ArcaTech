@@ -10,9 +10,9 @@ namespace Arcatech.UI
         [SerializeField] private TMPro.TextMeshProUGUI titleText;
         [SerializeField] private TMPro.TextMeshProUGUI descriptionText;
 
-        public void SetInformation(IUsable data)
+        public void SetInformation(IUsable data, UnitActionType action = UnitActionType.None)
         {
-            icon.AssignIcon(data);
+            icon.AssignIcon(data).BindHotkey(action);
             titleText.text = data.Description.Title;
             descriptionText.text = data.Description.Text;   
         }

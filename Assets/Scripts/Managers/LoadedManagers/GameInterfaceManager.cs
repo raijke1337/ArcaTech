@@ -54,9 +54,8 @@ namespace Arcatech.Managers
         {
             get
             {
-                if (_colorReference == null)
-                    _colorReference = new ArcatechPalette();
-                return _colorReference;
+                var theme = UITheme.Default;
+                return theme ? theme.Palette : (_colorReference ??= new ArcatechPalette());
             }
         }
 
@@ -70,6 +69,8 @@ namespace Arcatech.Managers
 
         private void OnEnable()
         {
+            PlayerInputGateway.PromptsChanged += InvalidatePrompt;
+            InvalidatePrompt();
             _pauseToggleBind = new EventBinding<PauseToggleEvent>(ShowPauseMenu);
             EventBus<PauseToggleEvent>.Register(_pauseToggleBind);
 
@@ -96,6 +97,7 @@ namespace Arcatech.Managers
 
         private void OnDisable()
         {
+            PlayerInputGateway.PromptsChanged -= InvalidatePrompt;
             if (_playerInputs) _playerInputs.EnergyRejected -= WarnNoEnergy;
             _playerInputs = null;
             _connectedInput = null;
@@ -181,6 +183,7 @@ namespace Arcatech.Managers
         private PlayerUnitInputsComponent _playerInputs;
         private InputActionMap _gameplay;
         private ITargetTooltip _promptSource;
+        private void InvalidatePrompt() => _promptSource = null;
         private string _binding, _caption;
         private BaseGameEntityComponent _checkedTarget;
         private ManualInteractionTrigger _finisherTrigger;
@@ -321,8 +324,7 @@ namespace Arcatech.Managers
                 if (!ReferenceEquals(_promptSource,hover))
                 {
                     _promptSource = hover;
-                    _binding = InputPromptFormatter.Format("{Interact}",input.Actions,input.ActiveDeviceKind,
-                        input.LastUsedDevice,null).Trim('[',']');
+                    _binding = InputPromptFormatter.GetPrompt(UIReferences.ActionPaths[UnitActionType.Use], null, "—");
                     string body = hover.TooltipBody?.Replace("{Interact}","").Trim();
                     _caption = string.IsNullOrEmpty(body) ? hover.TooltipTitle : body;
                     if (string.IsNullOrEmpty(_caption)) _caption = "Interact";

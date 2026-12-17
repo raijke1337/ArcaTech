@@ -17,9 +17,30 @@ namespace Arcatech.Usables.Effects
                 ? Mathf.Max(0f, def.durationSeconds)
                 : (def.infiniteDuration ? float.PositiveInfinity : Mathf.Max(0f, def.durationSeconds));
             var runner = new PeriodicityRunner(def.periodicity, runnerDuration);
-            return new ActiveEffectInstance(key, result, source, runner, def.infiniteDuration,def.stackType,def.maxStacks,def.graphics);
+            return new ActiveEffectInstance(key, result, source, runner, def.infiniteDuration, def.stackType, def.maxStacks, def.graphics)
+            {
+                IsDebuff = IsDebuff(def)
+            };
         }
 
+        private static bool IsDebuff(BaseAppliedEffect effect)
+        {
+            if (effect.hudPolarity != BaseAppliedEffect.HudPolarity.Automatic)
+                return effect.hudPolarity == BaseAppliedEffect.HudPolarity.Debuff;
+
+            return effect switch
+            {
+                AppliedStunEffect or AppliedSuitDamageEffect => true,
+                AppliedModifierEffect modifier => modifier.param == ModifierParam.IncomingDamage
+                    ? modifier.multiplier > 1f
+                    : modifier.multiplier < 1f,
+                AppliedStatsDeltaEffect stats =>
+                    (stats.instantDeltas?.Exists(delta => delta.amount < 0f) ?? false) ||
+                    (stats.periodicDeltas?.Exists(delta => delta.delta.amount < 0f) ?? false) ||
+                    (stats.persistentModifiers?.Exists(modifier => modifier.value < 0f) ?? false),
+                _ => false
+            };
+        }
         private IEffectResult BuildResult(BaseAppliedEffect def)
         {
             switch (def)

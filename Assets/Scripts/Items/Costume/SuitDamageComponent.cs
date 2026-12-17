@@ -52,6 +52,9 @@ namespace Arcatech.Items
         private SuitDurability Durability => _equipment?.Durability ?? Defaults;
         public int MaxHealth => _equipment == null ? 0 : Durability.Max;
         public int Health => _equipment?.SuitHealth ?? 0;
+        public int DamagedHealth => Durability.Damaged;
+        public int DestroyedHealth => Durability.Destroyed;
+        public Sprite SuitIcon => _equipment?.Description?.Picture;
         internal string CostumeID => _equipment?.ID;
         internal int RecoveryHealth => Stage == SuitDamageStage.Destroyed ? Durability.Damaged : Health;
         internal void RestoreHealth(int health) => ChangeHealth(health, false);

@@ -10,7 +10,7 @@ namespace Arcatech.Interactions
     {
         [SerializeField] private List<ObjectiveFlagSO> flags;
 
-        public override bool IsSatisfied(BaseGameEntityComponent target)
+        public override bool IsSatisfied(BaseGameEntityComponent target, BaseGameEntityComponent interactor)
         {
             bool allSet = true;
             foreach 

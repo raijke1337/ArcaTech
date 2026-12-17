@@ -11,6 +11,7 @@ namespace Arcatech.Interactions
     {
         [SerializeField, UnityEngine.Range(0, 10)] private int itemsConsumed = 0;
         [SerializeField] ItemSO itemNeeded;
+        [SerializeField] private ConditionOwner inventoryOwner = ConditionOwner.Interactor;
 
         private void OnValidate()
         {
@@ -19,16 +20,18 @@ namespace Arcatech.Interactions
 
         bool Check(InteractionContext context)
         {
-            if (context.Interactor.Entity.TryGetComponent(out EntityInventoryComponent inventory))
+            var owner = inventoryOwner == ConditionOwner.Interactor ? context.Interactor?.Entity : context.Target;
+            if (owner && owner.TryGetComponent(out EntityInventoryComponent inventory))
             {
                 return inventory.TryUseItem(itemNeeded,itemsConsumed);
             }
             return false;
         }
 
-        public override bool IsSatisfied(BaseGameEntityComponent target)
+        public override bool IsSatisfied(BaseGameEntityComponent target, BaseGameEntityComponent interactor)
         {
-            if (target.TryGetComponent(out EntityInventoryComponent inventory))
+            var owner = inventoryOwner == ConditionOwner.Interactor ? interactor : target;
+            if (owner && owner.TryGetComponent(out EntityInventoryComponent inventory))
             {
                 return inventory.HasItem(itemNeeded,itemsConsumed);
             }

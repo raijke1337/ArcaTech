@@ -347,7 +347,7 @@ namespace Arcatech.Units
 
         #region enter combat
         public void HandleStatsUpdate(ResourceStatType stat, float statCurrent, float statMax, float statDelta, EntityStatsComponent.ExpendType changeType,
-            BaseGameEntityComponent source)
+            BaseGameEntityComponent source, bool isImmediate = false)
         {
             if (source != null && source.GetEntitySide == Side.PlayerSide && statDelta < 0)
             {

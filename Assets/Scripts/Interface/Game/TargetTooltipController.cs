@@ -55,6 +55,10 @@ namespace Arcatech.UI
         private InputDeviceKind _shownKind;
         private InputDevice _shownDevice;
         private bool _isShown;
+        private bool _promptDirty;
+
+        private void OnEnable() => PlayerInputGateway.PromptsChanged += InvalidatePrompt;
+        private void InvalidatePrompt() => _promptDirty = true;
         private Camera _camera;
         private PointerEventData _uiPointer;
         private EventSystem _uiPointerOwner;
@@ -128,8 +132,9 @@ namespace Arcatech.UI
             // Клавиатура <-> мышь не считается сменой; геймпад Xbox <-> DualSense - считается.
             bool deviceChanged = kind != _shownKind ||
                                  (kind == InputDeviceKind.Gamepad && device != _shownDevice);
-            if (_isShown && !targetChanged && !deviceChanged) return;
+            if (_isShown && !targetChanged && !deviceChanged && !_promptDirty) return;
 
+            _promptDirty = false;
             _current = next;
             _shownKind = kind;
             _shownDevice = device;
@@ -274,6 +279,7 @@ namespace Arcatech.UI
 
         private void OnDisable()
         {
+            PlayerInputGateway.PromptsChanged -= InvalidatePrompt;
             Apply(null, default, null, null);
         }
     }

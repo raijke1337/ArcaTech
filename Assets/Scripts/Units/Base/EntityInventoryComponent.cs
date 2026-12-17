@@ -120,6 +120,12 @@ namespace Arcatech.Units
 
         #region setup
 
+        public void RemoveModelView(IUnitInventoryView view)
+        {
+            if (_views != null && _views.Remove(view))
+                view.ViewChangedInventory -= HandleViewChange;
+        }
+
         // views attached to same gameobject are found automatically
 
         public void SetModelView(IUnitInventoryView view)

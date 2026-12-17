@@ -44,10 +44,10 @@ namespace Arcatech.UI
             if (item is IUsablesSource usables)
             {
                 int index = 0;
-                foreach (var usable in usables.GetUsables.Values)
+                foreach (var usable in usables.GetUsables)
                 {
                     usablePanels[index].gameObject.SetActive(true);
-                    usablePanels[index].SetInformation(usable);
+                    usablePanels[index].SetInformation(usable.Value, usable.Key);
                     index++;
                     if (index >= usablePanels.Length) break;
                 }

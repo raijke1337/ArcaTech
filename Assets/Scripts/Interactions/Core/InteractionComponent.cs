@@ -239,7 +239,7 @@ namespace Arcatech.Interactions
             }
 
             // Ветка 2: старт нового взаимодействия
-            if (_target != null && _target.CanInteract)
+            if (_target != null && _target.CanInteract(Entity))
             {
                 State = InteractionState.Starting;
                 var ctx = new InteractionContext
@@ -291,7 +291,7 @@ namespace Arcatech.Interactions
         private void RefreshTarget(bool refreshProfile = false)
         {
             _inRange.RemoveAll(x => x == null);
-            var next = _inRange.Find(x => x.CanInteract);
+            var next = _inRange.Find(x => x.CanInteract(Entity));
             if (ReferenceEquals(_target, next) && !refreshProfile) return;
             _target = next;
             RefreshAnimationProfile();
@@ -309,6 +309,6 @@ namespace Arcatech.Interactions
         /// for idle interact state transition. Like "thinking" near a console.
         /// </summary>
         public bool IsInteracting => _active != null || State != InteractionState.Idle;
-        public bool HasValidTarget => _active != null || (_target != null && _target.CanInteract);
+        public bool HasValidTarget => _active != null || (_target != null && _target.CanInteract(Entity));
     }
 }

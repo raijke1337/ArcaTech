@@ -18,7 +18,12 @@ namespace Arcatech.UI
         [SerializeField] private TextMeshProUGUI valueText;
         [SerializeField] private TextMeshProUGUI nameText;
         [SerializeField] private Image pictogram;
-        [SerializeField, Self] private Image _background;
+        [SerializeField, Self(Flag.Optional)] private Image _background;
+        [SerializeField] private ResourceBarGraphic graphic;
+        [SerializeField, Range(0f, 1f)] private float criticalThreshold;
+        [SerializeField] private Color criticalColor = new Color32(255, 82, 104, 255);
+        [SerializeField, Min(0f)] private float trailDelay = 0.12f;
+        [SerializeField, Min(0f)] private float trailTime = 0.3f;
 
         [Header("Animation settings")] [SerializeField]
         private float _fillTime = 0.1f;
@@ -29,28 +34,50 @@ namespace Arcatech.UI
         private readonly List<StatBarSegmentUIScript> _segments = new();
 
         private ColorSet _colors;
+        private UITheme _theme;
         private Color _baseBgColor;
+        private Color _baseFillColor = Color.white;
 
         private Ease _ease = Ease.Linear;
 
-        private float _displayedHp;
-        private float _lastMaxHp = -1f;
+        private float _displayed;
+        private float _target;
+        private float _trail;
+        private float _maximum;
+        private bool _hasValue;
 
         private Tween _hpTween;
+        private Tween _trailTween;
         private Tween _backgroundTween;
 
         public RectTransform GetRectTransform => segmentsRoot.GetComponent<RectTransform>();
+
+        private void Awake()
+        {
+            if (graphic) _baseFillColor = graphic.color;
+        }
+
+        public void ConfigureGraphic(ResourceBarGraphic view, TextMeshProUGUI digits, float critical = 0f)
+        {
+            graphic = view;
+            segmentsRoot = view.rectTransform;
+            valueText = digits;
+            criticalThreshold = critical;
+            _baseFillColor = view.color;
+        }
+
         #region Setup
 
         public StatBarContainerUIScript SetColors(ColorSet color)
         {
-            _baseBgColor = _background.color;
+            if (_background && (_colors == null || _backgroundTween == null))
+                _baseBgColor = _background.color;
             _colors = color;
 
-            UpdateSegmentColors();
+            BindTheme();
 
-            nameText.text = color.ShortName;
-            pictogram.sprite = color.Pictogram;
+            if (nameText) nameText.text = color.ShortName;
+            if (pictogram) pictogram.sprite = color.Pictogram;
             return this;
         }
 
@@ -74,31 +101,78 @@ namespace Arcatech.UI
 
         #endregion
 
-        private void OnDestroy()
+        private void OnEnable()
+        {
+            if (_colors != null)
+                BindTheme();
+            if (_hasValue)
+            {
+                EnsureSegmentCount();
+                DrawProgress();
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (_theme)
+                _theme.Changed -= UpdateSegmentColors;
+            _theme = null;
+            StopAnimations();
+            _displayed = _trail = _target;
+        }
+
+        private void BindTheme()
+        {
+            if (_theme)
+                _theme.Changed -= UpdateSegmentColors;
+
+            _theme = _colors.ThemeRole == UIColorRole.Local ? null : UITheme.Default;
+            if (_theme && isActiveAndEnabled)
+                _theme.Changed += UpdateSegmentColors;
+
+            UpdateSegmentColors();
+        }
+
+        private void StopAnimations()
         {
             _hpTween?.Kill();
+            _trailTween?.Kill();
+            if (_backgroundTween != null && _background)
+                _background.color = _baseBgColor;
             _backgroundTween?.Kill();
+            _hpTween = _trailTween = _backgroundTween = null;
         }
 
         public void UpdateValue(float statCurrent, float statMax, float statDelta)
         {
-            if (statMax <= 0f)
+            statMax = Mathf.Max(0f, statMax);
+            statCurrent = Mathf.Clamp(statCurrent, 0f, statMax);
+            float target = statMax > 0f ? statCurrent / statMax : 0f;
+            bool snap = !_hasValue || statMax != _maximum || !isActiveAndEnabled;
+            bool changed = target != _target;
+            bool decreasing = target < _target;
+            _hasValue = true;
+            _maximum = statMax;
+            _target = target;
+            if (valueText) valueText.SetText("{0:0}", Mathf.CeilToInt(statCurrent));
+
+            if (snap)
             {
-                Debug.LogWarning($"{name}: Max HP must be greater than zero.");
+                StopAnimations();
+                _displayed = _trail = target;
+                if (isActiveAndEnabled)
+                {
+                    EnsureSegmentCount();
+                    DrawProgress();
+                }
                 return;
             }
 
-            statCurrent = Mathf.Clamp(statCurrent, 0f, statMax);
+            if (changed)
+                AnimateChange(decreasing);
 
-            EnsureSegmentCount(statMax);
-
-            valueText.text = $"{Mathf.CeilToInt(statCurrent)}";
-
-            AnimateChange(statCurrent, statMax);
-
-            float normalizedDelta = Mathf.Abs(statDelta) / statMax;
-
-            if (statDelta != 0f && normalizedDelta >= _deltaThreshold)
+            if (_colors != null && _background && statDelta != 0f && statMax > 0f &&
+                Mathf.Abs(statDelta) / statMax >= _deltaThreshold)
             {
                 Color flashColor = statDelta > 0f
                     ? _colors.PositiveColor
@@ -108,114 +182,92 @@ namespace Arcatech.UI
             }
         }
 
-        private void EnsureSegmentCount(float maxHp)
+        public void SetMarker(float? normalizedPosition)
         {
-            int requiredSegmentCount = Mathf.CeilToInt(maxHp / HpPerSegment);
-
-            if (_segments.Count == requiredSegmentCount && Mathf.Approximately(_lastMaxHp, maxHp))
-            {
-                return;
-            }
-
-            _lastMaxHp = maxHp;
-
-            ClearSegments();
-
-            for (int i = 0; i < requiredSegmentCount; i++)
-            {
-                StatBarSegmentUIScript segment =
-                    Instantiate(segmentPrefab, segmentsRoot);
-
-                _segments.Add(segment);
-            }
-
-            UpdateSegmentColors();
+            if (graphic) graphic.SetMarker(normalizedPosition);
         }
 
-        private void ClearSegments()
+        private void EnsureSegmentCount()
         {
-            foreach (StatBarSegmentUIScript segment in _segments)
+            if (graphic || !segmentPrefab || !segmentsRoot) return;
+            int requiredSegmentCount = Mathf.CeilToInt(_maximum / HpPerSegment);
+            while (_segments.Count > requiredSegmentCount)
             {
-                if (segment != null)
-                {
-                    Destroy(segment.gameObject);
-                }
+                int last = _segments.Count - 1;
+                _segments[last].gameObject.SetActive(false);
+                Destroy(_segments[last].gameObject);
+                _segments.RemoveAt(last);
             }
-
-            _segments.Clear();
+            while (_segments.Count < requiredSegmentCount)
+            {
+                _segments.Add(Instantiate(segmentPrefab, segmentsRoot));
+            }
+            UpdateSegmentColors();
         }
 
         private void UpdateSegmentColors()
         {
-            if (_colors == null)
+            if (graphic)
             {
+                graphic.color = GetFillColor();
+                return;
+            }
+            if (_colors == null) return;
+
+            Color fill = GetFillColor();
+            Color background = fill;
+            background.a = 0.12f;
+            foreach (StatBarSegmentUIScript segment in _segments)
+                segment.SetColors(fill, background);
+        }
+
+        private Color GetFillColor()
+        {
+            if (criticalThreshold > 0f && _maximum > 0f && _target <= criticalThreshold)
+                return _theme && _theme.Palette != null ? _theme.Palette.AlertRed : criticalColor;
+            if (_colors == null) return _baseFillColor;
+            return _theme ? _theme.GetColor(_colors.ThemeRole, _colors.BaseColor) : _colors.BaseColor;
+        }
+
+        private void AnimateChange(bool decreasing)
+        {
+            _hpTween?.Kill();
+            _trailTween?.Kill();
+            _hpTween = _trailTween = null;
+            _trail = graphic && decreasing ? Mathf.Max(_trail, _displayed) : _target;
+            if (_fillTime > 0f)
+                _hpTween = DOTween.To(() => _displayed, value => { _displayed = value; DrawProgress(); },
+                    _target, _fillTime).SetEase(_ease);
+            else
+                _displayed = _target;
+
+            if (_trail > _target && graphic && decreasing && trailTime > 0f)
+                _trailTween = DOTween.To(() => _trail, value => { _trail = value; DrawProgress(); },
+                    _target, trailTime).SetDelay(Mathf.Max(_fillTime, trailDelay)).SetEase(Ease.OutQuad);
+            else
+                _trail = 0f;
+            DrawProgress();
+        }
+
+        private void DrawProgress()
+        {
+            if (graphic)
+            {
+                graphic.color = GetFillColor();
+                graphic.SetProgress(_displayed, _trail);
                 return;
             }
 
-            foreach (StatBarSegmentUIScript segment in _segments)
-            {
-                segment.SetColors(
-                    _colors.BaseColor,
-                    new Color(
-                        _colors.BaseColor.r,
-                        _colors.BaseColor.g,
-                        _colors.BaseColor.b,
-                        0.12f
-                    )
-                );
-            }
-        }
-
-        private void AnimateChange(float targetHp, float maxHp)
-        {
-            _hpTween?.Kill();
-
-            _hpTween = DOTween
-                .To(
-                    () => _displayedHp,
-                    value =>
-                    {
-                        _displayedHp = value;
-                        DrawSegments(value, maxHp);
-                    },
-                    targetHp,
-                    _fillTime
-                )
-                .SetEase(_ease);
-        }
-
-        private void DrawSegments(float currentHp, float maxHp)
-        {
-            currentHp = Mathf.Clamp(currentHp, 0f, maxHp);
-
-            int fullSegments = Mathf.FloorToInt(currentHp / HpPerSegment);
-            float remainder = currentHp % HpPerSegment;
-
-            bool hasPartialSegment =
-                remainder > 0.01f &&
-                fullSegments < _segments.Count;
-
+            float units = _displayed * _maximum / HpPerSegment;
             for (int i = 0; i < _segments.Count; i++)
             {
-                if (i < fullSegments)
-                {
+                float part = units - i;
+                if (part >= 1f)
                     _segments[i].SetFull();
-                    continue;
-                }
-
-                if (i == fullSegments && hasPartialSegment)
-                {
-                    float partialFill = remainder / HpPerSegment;
-
-                    _segments[i].SetPartialAndBlink(
-                        partialFill,
-                        _blinkDuration
-                    );
-
-                    continue;
-                }
-
-                _segments[i].SetEmpty();
+                else if (part > 0f)
+                    _segments[i].SetPartialAndBlink(part, _blinkDuration);
+                else
+                    _segments[i].SetEmpty();
             }
         }
 

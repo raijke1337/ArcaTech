@@ -37,8 +37,7 @@ namespace Arcatech.MiniGames
         [Tooltip("Иконки кнопок. Пусто - в Image остаются спрайты, заданные в префабе.")]
         [SerializeField] private InputGlyphSet glyphs;
 
-        private readonly List<(Image image, MiniGameButton button)> _glyphImages = new();
-        private PlayerInputGateway _glyphGateway;
+        private readonly List<(Image image, MiniGameButton button, Sprite original)> _glyphImages = new();
 
         /// <summary>
         /// Привязывает Image к кнопке миниигры: иконка берётся под текущее устройство
@@ -47,41 +46,43 @@ namespace Arcatech.MiniGames
         protected void BindGlyph(Image image, MiniGameButton button)
         {
             if (image == null) return;
-            _glyphImages.Add((image, button));
-            ApplyGlyph(image, button);
+            _glyphImages.Add((image, button, image.sprite));
+            ApplyGlyph(image, button, image.sprite);
         }
 
-        private void ApplyGlyph(Image image, MiniGameButton button)
+        private void ApplyGlyph(Image image, MiniGameButton button, Sprite original)
         {
             PlayerInputGateway gateway = PlayerInputGateway.Instance;
-            if (gateway == null || image == null) return;
+            if (!image) return;
 
-            if (InputPromptFormatter.TryGetActionSprite($"Minigame/{button}", gateway.Actions,
-                    gateway.ActiveDeviceKind, gateway.LastUsedDevice, glyphs, out Sprite sprite))
-            {
-                image.sprite = sprite;
-            }
+            image.sprite = gateway && InputPromptFormatter.TryGetActionSprite($"Minigame/{button}", gateway.Actions,
+                gateway.ActiveDeviceKind, gateway.LastUsedDevice, glyphs, out Sprite sprite) ? sprite : original;
         }
 
-        private void RefreshGlyphs(InputDeviceKind kind, InputDevice device)
+        private void RefreshGlyphs()
         {
-            foreach (var (image, button) in _glyphImages) ApplyGlyph(image, button);
+            foreach (var (image, button, original) in _glyphImages) ApplyGlyph(image, button, original);
         }
 
         private void SubscribeGlyphs()
         {
             UnsubscribeGlyphs();
-            _glyphImages.Clear();
-            _glyphGateway = PlayerInputGateway.Instance;
-            if (_glyphGateway != null) _glyphGateway.ActiveDeviceChanged += RefreshGlyphs;
+            PlayerInputGateway.PromptsChanged += RefreshGlyphs;
         }
 
         private void UnsubscribeGlyphs()
         {
-            if (_glyphGateway != null) _glyphGateway.ActiveDeviceChanged -= RefreshGlyphs;
-            _glyphGateway = null;
+            PlayerInputGateway.PromptsChanged -= RefreshGlyphs;
         }
 
+        private void OnEnable()
+        {
+            if (!_isRunning) return;
+            SubscribeGlyphs();
+            RefreshGlyphs();
+        }
+
+        private void OnDisable() => UnsubscribeGlyphs();
         private void OnDestroy() => UnsubscribeGlyphs();
         
         /// <summary>
@@ -92,6 +93,9 @@ namespace Arcatech.MiniGames
             _sessionId++;
             _isRunning = true;
             _isFinishing = false;
+            foreach (var (image, _, original) in _glyphImages)
+                if (image) image.sprite = original;
+            _glyphImages.Clear();
             ResetGame();
             SubscribeGlyphs();
             PlayerInputGateway.Instance?.EnableMinigameInput(this);

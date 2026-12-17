@@ -16,9 +16,9 @@ namespace Arcatech.Interactions
         private StatsOwner statsOwner = StatsOwner.Target;
         [SerializeField] private ConditionGroup condtForTarget;
 
-        public override bool IsSatisfied(BaseGameEntityComponent target)
+        public override bool IsSatisfied(BaseGameEntityComponent target, BaseGameEntityComponent interactor)
         {
-            // The availability check only receives the target, so defer interactor checks until activation.
+            // The stats condition group is evaluated when the interaction starts.
             return statsOwner == StatsOwner.Interactor ||
                    (target && target.TryGetComponent(out EntityStatsComponent _));
         }

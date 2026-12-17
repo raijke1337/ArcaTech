@@ -22,30 +22,53 @@ namespace Arcatech.UI
         [SerializeField] protected InventoryNotificationWindow inventoryNotification;
         [SerializeField] protected EquipmentNotificationWindow equipsNotification;
         [SerializeField,Self] PanelAnimator panelAnimator;
+        [SerializeField] private PlayerHudTerminal terminal;
         [Space, SerializeField, Range(0,200)] private int bigDamageThreshold = 25;
 
         BaseGameEntityComponent _player;
         private EntityStatsComponent _st;
+        private EntityInventoryComponent _inventory;
+        private UnitInputsComponent _inputs;
         UsablesCasterComponent _usablesCasterComponent;
         TailsOverchargeModule _tailsOverchargeModule;
         public void Show() => panelAnimator.Show();
         public void Hide() => panelAnimator.Hide();
         private bool needsReload = false;
 
+        private void Awake()
+        {
+            if (terminal) terminal.Build(usablesIcons);
+        }
+
         private void OnEnable()
         {
-            if (needsReload) Start();
+            if (!needsReload) return;
+            if (!_player)
+            {
+                Start();
+                return;
+            }
+            if (terminal)
+            {
+                terminal.Bind(_player);
+                RefreshTerminalResources();
+            }
+            SetupUsables();
+            SetupOvercharge();
+            needsReload = false;
         }
 
         private void Start()
         {
-            _player = GameObject.FindWithTag("Player").GetComponent<BaseGameEntityComponent>();
+            DetachPlayer();
+            _player = GameObject.FindWithTag("Player")?.GetComponent<BaseGameEntityComponent>();
             if (_player != null)
             {
+                if (terminal) terminal.Bind(_player);
                 _st = _player.GetComponent<EntityStatsComponent>();
                 if (_st != null)
                 {
-                    _st.RegisterStatsViewer(barsManager);
+                    if (!terminal) _st.RegisterStatsViewer(barsManager);
                     _st.RegisterStatsViewer(this);
                 }
                 else
@@ -54,10 +77,10 @@ namespace Arcatech.UI
                     panelAnimator.Hide();
                 }
 
-                var inv = _player.GetComponent<EntityInventoryComponent>();
-                if (inv != null)
+                _inventory = _player.GetComponent<EntityInventoryComponent>();
+                if (_inventory != null)
                 {
-                    inv.SetModelView(this);
+                    _inventory.SetModelView(this);
                 }
                 else
                 {
@@ -66,8 +89,8 @@ namespace Arcatech.UI
                 SetupUsables();
                 SetupOvercharge();
                 
-                var inputs = _player.GetComponent<UnitInputsComponent>();
-                inputs?.RegisterCommandHandler(this);
+                _inputs = _player.GetComponent<UnitInputsComponent>();
+                if (_inputs) _inputs.RegisterCommandHandler(this);
             }
             else
             {
@@ -75,26 +98,50 @@ namespace Arcatech.UI
                 panelAnimator.Hide();
             }
 
-            inventoryNotification.Animator.Hide();
+            if (inventoryNotification) inventoryNotification.Animator.Hide();
             needsReload = false;
         }
 
         private void OnDisable()
         {
-            // if (!_player) return;
-            // if (_st != null)
-            // {
-            //     _st.UnregisterStatsViewer(barsManager);
-            //     _st.UnregisterStatsViewer(this);
-            // }
             needsReload = true;
-            // init in start, not called on enable
         }
 
+        private void OnDestroy() => DetachPlayer();
+
+        private void DetachPlayer()
+        {
+            if (_st)
+            {
+                if (!terminal) _st.UnregisterStatsViewer(barsManager);
+                _st.UnregisterStatsViewer(this);
+            }
+            if (_inputs) _inputs.UnregisterCommandHandler(this);
+            if (_inventory) _inventory.RemoveModelView(this);
+            _st = null;
+            _inputs = null;
+            _inventory = null;
+        }
+
+        private void RefreshTerminalResources()
+        {
+            if (!_st) return;
+            foreach (var stat in new[] { ResourceStatType.Health, ResourceStatType.Energy })
+                if (_st.TryGetCurrent(stat, out var current) && _st.TryGetMax(stat, out var max))
+                    terminal.SetResource(stat, current, max, 0);
+                else
+                    terminal.SetResource(stat, 0, 0, 0);
+        }
 
         void SetupUsables()
         {
-            _usablesCasterComponent ??= _player.GetComponent<UsablesCasterComponent>();
+            if (!_usablesCasterComponent) _usablesCasterComponent = _player.GetComponent<UsablesCasterComponent>();
+            if (terminal)
+            {
+                usablesIcons.gameObject.SetActive(true);
+                usablesIcons.LoadIcons(_usablesCasterComponent ? _usablesCasterComponent.GetUsables : null);
+                return;
+            }
     
             if (_usablesCasterComponent != null)
             {
@@ -118,6 +165,7 @@ namespace Arcatech.UI
 
         void SetupOvercharge()
         {
+            if (terminal) return;
             _tailsOverchargeModule ??= _player.GetComponent<TailsOverchargeModule>();
     
             if (_tailsOverchargeModule != null && 
@@ -144,8 +192,8 @@ namespace Arcatech.UI
 
         public void RefreshView(InventoryChangeNotification not)
         {
-            if (not.ChangeType == InventoryChangeType.PickUp ||
-                not.ChangeType == InventoryChangeType.Use)
+            if (inventoryNotification && (not.ChangeType == InventoryChangeType.PickUp ||
+                not.ChangeType == InventoryChangeType.Use))
             {
                 inventoryNotification.gameObject.SetActive(true);
                 inventoryNotification.Animator.Show();
@@ -153,7 +201,7 @@ namespace Arcatech.UI
                 return;
             }
 
-            if (not.ChangeType == InventoryChangeType.Equip)
+            if (equipsNotification && not.ChangeType == InventoryChangeType.Equip)
             {
                 equipsNotification.gameObject.SetActive(true);
                 equipsNotification.Animator.Show();
@@ -165,18 +213,19 @@ namespace Arcatech.UI
         }
 
         public void HandleStatsUpdate(ResourceStatType stat, float statCurrent, float statMax, float statDelta, EntityStatsComponent.ExpendType changeType,
-            BaseGameEntityComponent source)
+            BaseGameEntityComponent source, bool isImmediate = false)
         {
+            if (terminal) terminal.SetResource(stat, statCurrent, statMax, statDelta);
             if (stat == ResourceStatType.Health && statDelta < 0)
             {
                // GameInterfaceManager.Instance.GlitchInterface();
                 if (Mathf.Abs(statDelta) > bigDamageThreshold)
                 {
-                    GlitchController.Instance.TriggerGlitch();
+                    GlitchController.Instance?.TriggerGlitch(1f, -1f, playShake: isImmediate);
                 }
                 else
                 {
-                    GlitchController.Instance.TriggerGlitch(0.2f,0.3f);
+                    GlitchController.Instance?.TriggerGlitch(0.2f, 0.3f, playShake: isImmediate);
                 }
             }
         }

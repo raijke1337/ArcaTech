@@ -1,4 +1,4 @@
-﻿using Arcatech.Managers;
+using Arcatech.Managers;
 using com.cyborgAssets.inspectorButtonPro;
 using KBCore.Refs;
 using Unity.Cinemachine;
@@ -121,16 +121,23 @@ namespace ArcaTech.UI
         /// <summary>Запуск глитча + тряски.</summary>
         public void TriggerGlitch(float intensity = 1f, float overrideDuration = -1f)
         {
+            TriggerGlitch(intensity, overrideDuration, playShake: true);
+        }
+
+        public void TriggerGlitch(float intensity, float overrideDuration, bool playShake)
+        {
             _currentMaxIntensity = Mathf.Clamp01(intensity) * maxIntensity;
             _timer = 0f;
             _isGlitching = true;
             if (overrideDuration > 0) duration = overrideDuration;
 
+            if (!playShake || impulseSource == null) return;
+
             _shakeTimer = 0f;
             _shakeAmplitudeActive = shakeAmplitude;
             _shakeDurationActive = shakeDuration > 0 ? shakeDuration : duration;
             _shakeDirection = Random.onUnitSphere;
-            _isShaking = impulseSource != null;
+            _isShaking = true;
         }
 
         /// <summary>Только тряска без визуального глитча.</summary>

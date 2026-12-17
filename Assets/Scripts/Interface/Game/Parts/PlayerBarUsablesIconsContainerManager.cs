@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using System.Linq;
 using KBCore.Refs;
 using SpankyBoy.JuiceUI.Free;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Arcatech.UI
 {
@@ -21,6 +21,19 @@ namespace Arcatech.UI
 
         private readonly Dictionary<UnitActionType, IconContainerUIScript> usablesIcons =
             new Dictionary<UnitActionType, IconContainerUIScript>();
+        private bool terminalLayout;
+
+        public void UseTerminalLayout()
+        {
+            terminalLayout = true;
+            PlayerHudTerminal.Place((RectTransform)transform, 0, 0, 488, 184);
+            PlayerHudTerminal.Place((RectTransform)usablesParent, 0, 0, 488, 184);
+            if (TryGetComponent(out LayoutGroup outerLayout)) outerLayout.enabled = false;
+            if (usablesParent.TryGetComponent(out LayoutGroup rowLayout)) rowLayout.enabled = false;
+            if (usablesParent.TryGetComponent(out ContentSizeFitter fitter)) fitter.enabled = false;
+            foreach (Transform child in usablesParent)
+                child.gameObject.SetActive(false);
+        }
 
         public void LoadIcons(Dictionary<UnitActionType, IUsable> usables)
         {
@@ -32,7 +45,7 @@ namespace Arcatech.UI
 
             foreach (var loadedIcon in usablesIcons)
             {
-                bool actionStillExists = usables.ContainsKey(loadedIcon.Key);
+                bool actionStillExists = usables.TryGetValue(loadedIcon.Key, out var equipped) && equipped != null;
 
                 if (!actionStillExists && loadedIcon.Value != null)
                 {
@@ -40,42 +53,18 @@ namespace Arcatech.UI
                 }
             }
 
-            int iconIndex = 0;
-
-            foreach (var usablePair in usables)
+            foreach (var actionType in UIReferences.ShownUsableTypes)
             {
-                if (!UIReferences.ShownUsableTypes.Contains(usablePair.Key)) continue;
-                
-                UnitActionType actionType = usablePair.Key;
-                IUsable usable = usablePair.Value;
-
-                if (actionType == UnitActionType.None)
-                {
-                    continue;
-                }
-
-                if (usable == null)
-                {
-                    Debug.LogWarning(
-                        $"[Usables UI] Action {actionType} есть в Dictionary, но его IUsable = null. " +
-                        $"Иконка не будет создана.",
-                        this
-                    );
-
-                    continue;
-                }
+                if (!usables.TryGetValue(actionType, out var usable) || usable == null) continue;
 
                 IconContainerUIScript icon = GetOrCreateIcon(actionType);
 
                 icon.gameObject.SetActive(true);
 
-                icon.AssignIcon(usable)
-                    .WithHotkey(GetHotkey(actionType));
+                icon.AssignIcon(usable).BindHotkey(actionType);
 
 
-                //icon.transform.SetSiblingIndex(iconIndex);
                 icon.transform.SetAsLastSibling();
-                iconIndex++;
             }
         }
 
@@ -98,20 +87,18 @@ namespace Arcatech.UI
             }
 
             IconContainerUIScript newIcon = Instantiate(iconPrefab, usablesParent);
-
+            if (terminalLayout)
+            {
+                var rect = (RectTransform)newIcon.transform;
+                PlayerHudTerminal.Place(rect, 15 + UIReferences.ShownUsableTypes.IndexOf(actionType) * 77, 109, 96, 96);
+                rect.localScale = Vector3.one * 0.67f;
+            }
 
             newIcon.name = $"Usable Icon [{actionType}]";
 
             usablesIcons[actionType] = newIcon;
 
             return newIcon;
-        }
-
-        private string GetHotkey(UnitActionType actionType)
-        {
-            return UIReferences.Hotkeys.TryGetValue(actionType, out string hotkey)
-                ? hotkey
-                : string.Empty;
         }
 
         private void HideAllIcons()

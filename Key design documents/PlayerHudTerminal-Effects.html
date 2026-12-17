@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ARCA · Эффекты на PlayerHudTerminal</title>
+  <style>body { margin: 0; background: #10131d; }</style>
+</head>
+<body>
+<div id="arcatech-effect-timers"><section class="stage track" aria-label="Переполнение строки эффектов">
+
+<div class="assembly">
+      <div class="terminal" aria-label="PlayerHudTerminal">
+      <div class="resources">
+        <div class="armor" aria-label="Броня 76 процентов">
+          <div class="ring"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/></svg></div>
+          <span>ARM</span>
+        </div>
+        <div class="meters">
+          <div class="meter hp"><span>HP</span><div class="segments"></div><strong>72</strong></div>
+          <div class="meter en"><span>EN</span><div class="segments"></div><strong>54</strong></div>
+          <div class="meter heat"><span>HEAT</span><div class="segments"></div><strong>38%</strong></div>
+        </div>
+      </div>
+      <div class="commands">
+        <div class="slots" aria-label="Слоты действий">
+          <div aria-label="Ближняя атака"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 17 3 3m-4-1 6-6M5 22l3-3m3-2L2 8V2h6l9 9"/></svg></div>
+          <div aria-label="Дальняя атака"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg></div>
+          <div aria-label="Щит"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/></svg></div>
+          <div aria-label="Уклонение"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13c-1-2-2-6 0-8 2-2 5 0 5 3l-1 4c0 2-3 3-4 1Zm10 5 1-4c1-3 4-4 5-2 2 3 0 7-2 9-2 1-5 0-4-3Z"/></svg></div>
+        </div>
+        <div class="scope">
+          <span>OC / IDLE</span>
+          <div class="trace" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="timed-effects" aria-label="Активные эффекты">
+        <div class="effect buff" role="img" aria-label="Щит, 12 секунд" title="Щит">
+          <span class="symbol"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm0-15v8m-4-4h8"/></svg></span>
+          <span class="timer">12</span>
+          <span class="track-line" style="--left:78%" aria-hidden="true"></span>
+        </div>
+        <div class="effect buff wide-effect" role="img" aria-label="Регенерация, 8 секунд" title="Регенерация">
+          <span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5c-5-5-12 1-8 7l8 9 8-9c4-6-3-12-8-7Z M3 11h5l2-4 3 8 2-4h6"/></svg></span>
+          <span class="timer">8</span>
+          <span class="track-line" style="--left:55%" aria-hidden="true"></span>
+        </div>
+        <div class="effect buff wide-effect" role="img" aria-label="Ускорение, два стака, 6 секунд" title="Ускорение">
+          <span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 11 5-5 5 5m-10 7 5-5 5 5"/></svg></span>
+          <span class="count">×2</span>
+          <span class="timer">6</span>
+          <span class="track-line" style="--left:48%" aria-hidden="true"></span>
+        </div>
+        <span class="more buff wide-count" aria-label="Ещё три баффа" title="Ещё три баффа">+3</span>
+        <span class="more buff narrow-count" aria-label="Ещё пять баффов" title="Ещё пять баффов">+5</span>
+        <div class="effect debuff urgent" role="img" aria-label="Оглушение, 1,2 секунды" title="Оглушение">
+          <span class="symbol"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/></svg></span>
+          <span class="timer">1,2</span>
+          <span class="track-line" style="--left:24%" aria-hidden="true"></span>
+        </div>
+        <div class="effect debuff" role="img" aria-label="Замедление, два стака, 4,8 секунды" title="Замедление">
+          <span class="symbol"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 6 5 5 5-5m-10 7 5 5 5-5"/></svg></span>
+          <span class="count">×2</span>
+          <span class="timer">4,8</span>
+          <span class="track-line" style="--left:61%" aria-hidden="true"></span>
+        </div>
+        <div class="effect debuff wide-effect" role="img" aria-label="Уязвимость, 7 секунд" title="Уязвимость">
+          <span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm0-15v5m0 2v2"/></svg></span>
+          <span class="timer">7</span>
+          <span class="track-line" style="--left:68%" aria-hidden="true"></span>
+        </div>
+        <span class="more debuff wide-count" aria-label="Ещё два дебаффа" title="Ещё два дебаффа">+2</span>
+        <span class="more debuff narrow-count" aria-label="Ещё три дебаффа" title="Ещё три дебаффа">+3</span>
+      </div>
+    </div>
+  </div>
+
+</section></div>
+<style>
+#arcatech-effect-timers {
+    --panel: #1b2230;
+    --inset: #101725;
+    --slot: #273044;
+    --ink: #eaf4ff;
+    --quiet: #a9b9d0;
+    --line: #3b5277;
+    --blue-suit: #6493ff;
+    --energy: #29d7ff;
+    --alert: #ff6278;
+    --amber: #ffb84a;
+    --green-effect: #5ee6a8;
+    font: 13px/1.3 system-ui, sans-serif;
+  }
+  #arcatech-effect-timers .stage {
+    box-sizing: border-box;
+    min-height: 305px;
+    padding: 52px 14px 20px;
+    align-content: center;
+  }
+  #arcatech-effect-timers .assembly { max-width: 488px; margin-inline: auto; color: var(--ink); }
+  #arcatech-effect-timers .terminal {
+    position: relative;
+    isolation: isolate;
+    padding: 11px 13px 10px;
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    background: var(--line);
+  }
+  #arcatech-effect-timers .terminal::before {
+    content: ""; position: absolute; z-index: -1; inset: 1px; background: var(--panel);
+    clip-path: inherit;
+  }
+  #arcatech-effect-timers .resources { display: grid; grid-template-columns: clamp(54px,17%,82px) minmax(0,1fr); gap: 5px; align-items: center; min-height: 84px; }
+  #arcatech-effect-timers .armor { display: grid; justify-items: center; gap: 3px; font: 11px ui-monospace,monospace; color: var(--quiet); }
+  #arcatech-effect-timers .ring {
+    width: clamp(44px,9vw,65px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle, var(--inset) 61%, transparent 64%), conic-gradient(var(--blue-suit) 76%, var(--slot) 0);
+    color: var(--blue-suit);
+  }
+  #arcatech-effect-timers .meters { display: grid; gap: 4px; font-family: ui-monospace,monospace; }
+  #arcatech-effect-timers .meter { display: grid; grid-template-columns: 37px 1fr 37px; align-items: center; gap: 6px; color: var(--quiet); }
+  #arcatech-effect-timers .meter strong { text-align: right; color: var(--ink); font-size: 17px; font-weight: 600; }
+  #arcatech-effect-timers .segments {
+    height: 13px;
+    background: repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),var(--panel) calc(5% - 2px) 5%),
+      linear-gradient(90deg,var(--fill) var(--level),var(--slot) 0);
+  }
+  #arcatech-effect-timers .hp { --fill: var(--alert); --level: 72%; }
+  #arcatech-effect-timers .en { --fill: var(--energy); --level: 54%; }
+  #arcatech-effect-timers .heat { --fill: var(--amber); --level: 38%; color: var(--amber); font-size: 10px; }
+  #arcatech-effect-timers .heat strong { color: inherit; font-size: 11px; }
+  #arcatech-effect-timers .heat .segments { height: 6px; }
+  #arcatech-effect-timers .commands { display: grid; grid-template-columns: 2.1fr 1fr; gap: 9px; padding-top: 8px; border-top: 1px solid var(--line); }
+  #arcatech-effect-timers .slots { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
+  #arcatech-effect-timers .slots > div { min-height: 60px; display: grid; place-items: center; background: var(--slot); color: var(--quiet); }
+  #arcatech-effect-timers .scope { background: var(--inset); color: var(--quiet); padding: 6px; font: 11px ui-monospace,monospace; }
+  #arcatech-effect-timers .trace {
+    height: 30px; margin-top: 4px;
+    background: repeating-linear-gradient(0deg, transparent 0 7px, var(--slot) 7px 8px),
+      repeating-linear-gradient(90deg, transparent 0 11px, var(--slot) 11px 12px);
+  }
+  #arcatech-effect-timers .trace::after {
+    content: ""; display: block; height: 100%; background: var(--quiet);
+    clip-path: polygon(0 51%, 22% 51%, 30% 46%, 39% 54%, 47% 43%, 56% 58%, 66% 35%, 76% 65%, 84% 45%, 94% 51%, 100% 51%, 100% 55%, 94% 55%, 84% 49%, 76% 70%, 66% 40%, 56% 63%, 47% 48%, 39% 59%, 30% 51%, 22% 55%, 0 55%);
+  }
+  #arcatech-effect-timers .timed-effects {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 5px 5px 0;
+    margin-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  #arcatech-effect-timers .effect {
+    --effect: var(--alert);
+    color: var(--effect);
+    background: color-mix(in srgb, var(--effect) 10%, var(--inset));
+    border: 1px solid color-mix(in srgb, var(--effect) 35%, var(--inset));
+    font: 600 12px/1 ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    display: grid;
+    align-items: center;
+    column-gap: 4px;
+    min-height: 29px;
+    padding: 0 5px;
+  }
+  #arcatech-effect-timers .buff { --effect: var(--green-effect); }
+  #arcatech-effect-timers .timer { color: var(--ink); text-align: right; grid-column: 3; }
+  #arcatech-effect-timers .urgent .timer { color: var(--alert); }
+  #arcatech-effect-timers .symbol { display: grid; place-items: center; grid-column: 1; }
+  #arcatech-effect-timers .symbol svg { width: 15px; height: 15px; }
+  #arcatech-effect-timers .count { grid-column: 2; font-size: 11px; }
+  #arcatech-effect-timers .track-line { display: none; }
+  #arcatech-effect-timers .track .effect {
+    grid-template-columns: 15px auto auto;
+    grid-template-rows: minmax(24px,1fr) 3px;
+    padding-bottom: 3px;
+  }
+  #arcatech-effect-timers .track .track-line {
+    display: block;
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 2px;
+    background: var(--slot);
+  }
+  #arcatech-effect-timers .track .track-line::before {
+    content: "";
+    display: block;
+    height: 100%;
+    width: var(--left);
+    background: var(--effect);
+  }
+  #arcatech-effect-timers .more {
+    --effect: var(--alert);
+    box-sizing: border-box;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 31px;
+    height: 31px;
+    align-self: center;
+    color: var(--effect);
+    background: color-mix(in srgb, var(--effect) 18%, var(--inset));
+    border: 1px solid color-mix(in srgb, var(--effect) 60%, var(--inset));
+    font: 700 12px/1 ui-monospace, monospace;
+  }
+  #arcatech-effect-timers .more.buff { --effect: var(--green-effect); margin-right: 4px; }
+  #arcatech-effect-timers .narrow-count { display: none; }
+  @media (max-width: 470px) {
+    #arcatech-effect-timers .wide-effect,
+    #arcatech-effect-timers .wide-count { display: none; }
+    #arcatech-effect-timers .narrow-count { display: grid; }
+  }
+</style>
+</body>
+</html>

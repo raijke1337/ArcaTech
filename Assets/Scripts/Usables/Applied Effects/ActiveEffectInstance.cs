@@ -19,6 +19,10 @@ namespace Arcatech.Usables.Effects
 
         public int Stacks { get; internal set; } = 1;
         public bool IsFinished { get; private set; }
+        public float Duration => _infinite ? 0f : _runner.TotalDuration;
+        public float Remaining => IsFinished ? 0f : Mathf.Max(0f, Duration - _elapsed);
+        public bool IsDebuff { get; internal set; }
+        public Sprite Icon => (Result as BaseResult)?.Description?.Picture;
 
         public ParticleSystem GetDisplayEffect { get; }
 

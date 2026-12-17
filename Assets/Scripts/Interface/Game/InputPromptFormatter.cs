@@ -24,22 +24,36 @@ namespace Arcatech.UI
         // Запасной ассет, если игрока на сцене нет (например, подсказки в меню).
         private static PlayerControls _fallbackControls;
 
+        private static InputActionAsset ResolveActions(InputActionAsset actions)
+        {
+            if (actions) return actions;
+            _fallbackControls ??= new PlayerControls();
+            return _fallbackControls.asset;
+        }
+
+        public static string GetPrompt(string actionPath, InputGlyphSet glyphs, string fallback)
+        {
+            if (string.IsNullOrWhiteSpace(actionPath)) return fallback;
+            var player = PlayerInputGateway.Instance;
+            var action = ResolveActions(player?.Actions).FindAction(actionPath);
+            if (action == null) return fallback;
+
+            var kind = player ? player.ActiveDeviceKind : InputDeviceKind.KeyboardMouse;
+            return DescribeAction(action, kind, player?.LastUsedDevice, glyphs, true) ?? fallback;
+        }
+
         public static string Format(string text, InputActionAsset actions, InputDeviceKind kind,
             InputDevice device, InputGlyphSet glyphs)
         {
             if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0) return text;
 
-            if (actions == null)
-            {
-                _fallbackControls ??= new PlayerControls();
-                actions = _fallbackControls.asset;
-            }
+            actions = ResolveActions(actions);
 
             return Token.Replace(text, match =>
             {
                 InputAction action = actions.FindAction(match.Groups[1].Value);
                 if (action == null) return match.Value;
-                return DescribeAction(action, kind, device, glyphs) ?? match.Value;
+                return DescribeAction(action, kind, device, glyphs, false) ?? "—";
             });
         }
 
@@ -51,19 +65,14 @@ namespace Arcatech.UI
             sprite = null;
             if (glyphs == null || string.IsNullOrEmpty(actionPath)) return false;
 
-            if (actions == null)
-            {
-                _fallbackControls ??= new PlayerControls();
-                actions = _fallbackControls.asset;
-            }
-
-            InputAction action = actions.FindAction(actionPath);
+            InputAction action = ResolveActions(actions).FindAction(actionPath);
             if (action == null) return false;
 
             string group = kind == InputDeviceKind.Gamepad ? GamepadGroup : KeyboardMouseGroup;
             foreach (InputBinding binding in action.bindings)
             {
-                if (binding.isComposite || binding.isPartOfComposite || !InGroup(binding, group)) continue;
+                if (binding.isComposite || binding.isPartOfComposite || !InGroup(binding, group) ||
+                    string.IsNullOrEmpty(binding.effectivePath)) continue;
                 return glyphs.TryGetUISprite(GetFamily(kind, device), StripDevice(binding.effectivePath), out sprite);
             }
 
@@ -71,7 +80,7 @@ namespace Arcatech.UI
         }
 
         private static string DescribeAction(InputAction action, InputDeviceKind kind, InputDevice device,
-            InputGlyphSet glyphs)
+            InputGlyphSet glyphs, bool compact)
         {
             string group = kind == InputDeviceKind.Gamepad ? GamepadGroup : KeyboardMouseGroup;
             var bindings = action.bindings;
@@ -79,7 +88,7 @@ namespace Arcatech.UI
             for (int i = 0; i < bindings.Count; i++)
             {
                 InputBinding binding = bindings[i];
-                if (binding.isPartOfComposite) continue;
+                if (binding.isPartOfComposite || string.IsNullOrEmpty(binding.effectivePath)) continue;
 
                 if (binding.isComposite)
                 {
@@ -87,31 +96,45 @@ namespace Arcatech.UI
                     var parts = new List<string>();
                     for (int j = i + 1; j < bindings.Count && bindings[j].isPartOfComposite; j++)
                     {
-                        if (InGroup(bindings[j], group))
-                            parts.Add(DescribeControl(bindings[j].effectivePath, kind, device, glyphs));
+                        var part = bindings[j];
+                        if (!InGroup(part, group) || string.IsNullOrEmpty(part.effectivePath))
+                        {
+                            parts.Clear();
+                            break;
+                        }
+                        parts.Add(DescribeControl(part.effectivePath, kind, device, glyphs, compact));
                     }
 
-                    if (parts.Count > 0) return string.Join(" + ", parts);
+                    if (parts.Count > 0) return string.Join(compact ? "+" : " + ", parts);
                     continue;
                 }
 
                 if (InGroup(binding, group))
-                    return DescribeControl(binding.effectivePath, kind, device, glyphs);
+                    return DescribeControl(binding.effectivePath, kind, device, glyphs, compact);
             }
 
             return null;
         }
 
         private static string DescribeControl(string path, InputDeviceKind kind, InputDevice device,
-            InputGlyphSet glyphs)
+            InputGlyphSet glyphs, bool compact)
         {
             InputGlyphFamily family = GetFamily(kind, device);
             string controlPath = StripDevice(path);
+
+            // Letter sprites depict a fixed Latin key, even on a Cyrillic layout.
+            if (controlPath.Length == 1 && char.IsLetter(controlPath[0]) && kind == InputDeviceKind.KeyboardMouse)
+            {
+                string key = GetLabel(path, kind, device);
+                if (!string.Equals(key, controlPath, StringComparison.OrdinalIgnoreCase))
+                    return compact ? key : string.Format(glyphs != null ? glyphs.FallbackFormat : "[{0}]", key);
+            }
 
             if (glyphs != null && glyphs.TryGetSprite(family, controlPath, out string sprite))
                 return $"<sprite name=\"{sprite}\">";
 
             string label = GetLabel(path, kind, device);
+            if (compact) return label;
             return string.Format(glyphs != null ? glyphs.FallbackFormat : "[{0}]", label);
         }
 

@@ -10,7 +10,7 @@ namespace Arcatech.Interactions
         [SerializeField] private bool available;
 
 
-        public override bool IsSatisfied(BaseGameEntityComponent target)
+        public override bool IsSatisfied(BaseGameEntityComponent target, BaseGameEntityComponent interactor)
         {
             return available;
         }

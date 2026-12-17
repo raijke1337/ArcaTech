@@ -528,6 +528,7 @@ GameObject:
   - component: {fileID: 5870582786790070892}
   - component: {fileID: 6088510057622845846}
   - component: {fileID: 3389080310250682622}
+  - component: {fileID: 4767023010024765001}
   m_Layer: 5
   m_Name: BG
   m_TagString: Untagged
@@ -535,6 +536,22 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &4767023010024765001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6214797687208268959}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2bb580fbd71d2d1cd869c10b1c145ed, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  colorRole: 2
+  fontRole: 0
+  localAlpha: 1
+  backdrop: 1
 --- !u!224 &1784096437937020420
 RectTransform:
   m_ObjectHideFlags: 0
@@ -878,6 +895,7 @@ GameObject:
   - component: {fileID: 8582428380758502538}
   - component: {fileID: 3444356301426375373}
   - component: {fileID: 5195170341368273637}
+  - component: {fileID: 6175199016538501289}
   - component: {fileID: 3146439540926325825}
   - component: {fileID: 7607521141973465059}
   - component: {fileID: 8755813784611946358}
@@ -897,7 +915,7 @@ RectTransform:
   m_GameObject: {fileID: 7831837764740194106}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
+  m_LocalScale: {x: 1.28, y: 1.28, z: 1.28}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 9041082176858699028}
@@ -909,11 +927,11 @@ RectTransform:
   - {fileID: 4448389201381504398}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 800, y: 220}
-  m_Pivot: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 48, y: -48}
+  m_SizeDelta: {x: 488, y: 184}
+  m_Pivot: {x: 0, y: 1}
 --- !u!222 &3444356301426375373
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -940,7 +958,21 @@ MonoBehaviour:
   inventoryNotification: {fileID: 0}
   equipsNotification: {fileID: 0}
   panelAnimator: {fileID: 8755813784611946358}
+  terminal: {fileID: 6175199016538501289}
   bigDamageThreshold: 25
+--- !u!114 &6175199016538501289
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7831837764740194106}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5337a599fa4d42c0af78241c1af96f13, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  armorRingPrefab: {fileID: 674005, guid: 55cf7e41a86f421f90d4aec0a3b280a5, type: 3}
 --- !u!114 &3146439540926325825
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1021,6 +1053,7 @@ GameObject:
   - component: {fileID: 6511490040223881415}
   - component: {fileID: 7114040194776577299}
   - component: {fileID: 8265521174206643260}
+  - component: {fileID: 4767023010024765002}
   m_Layer: 5
   m_Name: BG
   m_TagString: Untagged
@@ -1028,6 +1061,22 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &4767023010024765002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7888435254062061107}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2bb580fbd71d2d1cd869c10b1c145ed, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  colorRole: 2
+  fontRole: 0
+  localAlpha: 1
+  backdrop: 1
 --- !u!224 &8738571281090417096
 RectTransform:
   m_ObjectHideFlags: 0

@@ -17,8 +17,10 @@ namespace Arcatech.Usables.Effects
             // (Safe: designers can still switch to Repeating manually.)
         }
         public enum StackType { None, Refresh, Independent }
+        public enum HudPolarity { Automatic, Buff, Debuff }
 
         [Header("Meta")] public Description description;
+        public HudPolarity hudPolarity;
 
         [Header("Lifetime")]
         public bool infiniteDuration;

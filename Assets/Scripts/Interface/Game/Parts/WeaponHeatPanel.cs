@@ -151,6 +151,7 @@ namespace Arcatech.UI
             _shownWeapon = weapon;
             _lastHeat = current;
 
+            bar.SetMarker(weapon.resumeThreshold);
             bar.UpdateValue(current, max, delta);
             SetOverheated(_heat.IsOverheated);
         }

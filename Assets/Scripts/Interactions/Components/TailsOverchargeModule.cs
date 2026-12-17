@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using Arcatech.Actions;
 using Arcatech.Cameras;
 using Arcatech.Items;
@@ -61,6 +61,9 @@ namespace Arcatech.Stats
         // Activation state
         private bool _isInActivationPhase;
         private bool _isOverchargeActive;
+        private float _overchargeEndsAt;
+        public float ActiveSecondsRemaining => _isOverchargeActive ? Mathf.Max(0f, _overchargeEndsAt - Time.time) : 0f;
+        public OverchargeUISnapshot CurrentUISnapshot => CreateUISnapshot();
         private Coroutine _overchargeDurationRoutine;
 
         #endregion
@@ -136,7 +139,7 @@ namespace Arcatech.Stats
         }
 
         public void HandleStatsUpdate(ResourceStatType stat, float current, float max, float delta,
-            EntityStatsComponent.ExpendType changeType, BaseGameEntityComponent source)
+            EntityStatsComponent.ExpendType changeType, BaseGameEntityComponent source, bool isImmediate = false)
         {
             if (!enabled) return;
 
@@ -292,6 +295,7 @@ namespace Arcatech.Stats
             CamerasController.Instance.ResetZoom(0.5f);
             _isInActivationPhase = false;
             _isOverchargeActive = true;
+            _overchargeEndsAt = Time.time + overchargeBuffDuration;
 
             StopExistingDurationRoutine();
             _overchargeDurationRoutine = StartCoroutine(EndOverchargeAfterDuration());

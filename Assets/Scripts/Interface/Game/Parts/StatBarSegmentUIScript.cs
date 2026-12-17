@@ -20,17 +20,17 @@ namespace Arcatech.UI
             _backgroundBaseColor = _background.color;
         }
 
-        private void OnDestroy()
-        {
-            _blinkTween?.Kill();
-        }
+        private void OnDisable() => StopBlink();
 
         public void SetColors(Color fillColor, Color backgroundColor)
         {
             _fillBaseColor = fillColor;
             _backgroundBaseColor = backgroundColor;
 
-            _fill.color = _fillBaseColor;
+            // A live blink owns alpha only. Keep its phase when the theme changes.
+            if (_blinkTween != null && _blinkTween.IsActive())
+                fillColor.a = _fill.color.a;
+            _fill.color = fillColor;
             _background.color = _backgroundBaseColor;
         }
 
@@ -57,9 +57,10 @@ namespace Arcatech.UI
 
         public void SetPartialAndBlink(float normalizedValue, float blinkDuration)
         {
-            //_fill.fillAmount = Mathf.Clamp01(normalizedValue);
+            SetFill(normalizedValue);
 
-            StartBlink(blinkDuration);
+            if (isActiveAndEnabled && blinkDuration > 0f)
+                StartBlink(blinkDuration);
         }
 
         private void StartBlink(float blinkDuration)
@@ -69,14 +70,10 @@ namespace Arcatech.UI
                 return;
             }
 
-            Color visibleColor = _fillBaseColor;
-            Color dimColor = _fillBaseColor;
-            dimColor.a = 0.3f;
-
-            _fill.color = visibleColor;
+            _fill.color = _fillBaseColor;
 
             _blinkTween = _fill
-                .DOColor(dimColor, blinkDuration * 0.5f)
+                .DOFade(0.3f, blinkDuration * 0.5f)
                 .SetEase(Ease.InOutSine)
                 .SetLoops(-1, LoopType.Yoyo);
         }

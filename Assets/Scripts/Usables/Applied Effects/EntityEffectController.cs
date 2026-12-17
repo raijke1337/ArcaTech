@@ -14,6 +14,7 @@ namespace Arcatech.Usables.Effects
         private readonly Dictionary<EffectKey, List<ActiveEffectInstance>> _active = new();
         private readonly Dictionary<EffectKey, ParticleSystem> _activeParticles = new();
         private readonly List<ActiveEffectInstance> _flat = new();
+        public IReadOnlyList<ActiveEffectInstance> ActiveEffects => _flat;
         private readonly IStackingResolver _stacking = new StackingResolver();
         private BaseGameEntityComponent _owner;
         private EffectContext _ctx;

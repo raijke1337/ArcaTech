@@ -10,7 +10,7 @@ namespace Arcatech.Interactions
         [SerializeField] private MiniGameBase prefab;
         private UnityAction<InteractionState> _cb;
         [SerializeField] private bool invertResult = false; // used for cases where player failure starts the interaction (like enemy grabs)
-        public override bool IsSatisfied(BaseGameEntityComponent target)
+        public override bool IsSatisfied(BaseGameEntityComponent target, BaseGameEntityComponent interactor)
         {
             return true;
         }

@@ -9,6 +9,12 @@ namespace Arcatech.Interactions
     /// </summary>
     public abstract class InteractionCondition : MonoBehaviour
     {
+        protected enum ConditionOwner
+        {
+            Target = 0,
+            Interactor = 1
+        }
+
         [SerializeField] private List<InteractionEffect> denyEffects;
         [SerializeField, Tooltip("Учитывать IsSatisfied при выборе цели и показе подсказки.")]
         private bool affectsAvailability;
@@ -16,7 +22,7 @@ namespace Arcatech.Interactions
         public bool AffectsAvailability => affectsAvailability;
 
         /// <summary>Проверка при наведении и выборе цели. Должна быть без побочных эффектов.</summary>
-        public abstract bool IsSatisfied(BaseGameEntityComponent target);
+        public abstract bool IsSatisfied(BaseGameEntityComponent target, BaseGameEntityComponent interactor);
 
         /// <summary>
         /// Запускает проверку условия. Callback ОБЯЗАН быть вызван ровно один раз —

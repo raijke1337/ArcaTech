@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using Arcatech.Managers;
 using Arcatech.Rendering;
@@ -37,7 +37,7 @@ namespace Arcatech.Stats
 
         public bool Invulnerable { get; set; }
 
-        public bool ApplyInstantDelta(StatDelta delta, BaseGameEntityComponent source, EffectKey key)
+        public bool ApplyInstantDelta(StatDelta delta, BaseGameEntityComponent source, EffectKey key, bool isImmediate = true)
         {
             if (!isActiveAndEnabled || Invulnerable ||
                 delta.stat != ResourceStatType.Health || delta.target != StatTarget.Current || !(delta.amount < 0f))

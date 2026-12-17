@@ -6,6 +6,7 @@ namespace Arcatech.UI
     public class ColorSet
     {
         public Color BaseColor;
+        public UIColorRole ThemeRole;
         public Color PositiveColor;
         public Color NegativeColor;
         public Sprite Pictogram;

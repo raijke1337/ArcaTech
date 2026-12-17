@@ -56,17 +56,14 @@ namespace Arcatech.Interactions
 
         private bool _listening = false; // activated after load level condition
         public bool IsAvailable => !_isExecuting && _listening && executor != null;
-        public bool CanInteract
+        public bool CanInteract(BaseGameEntityComponent interactor)
         {
-            get
-            {
-                if (!isActiveAndEnabled || !IsAvailable) return false;
-                if (conditions == null) return true;
-                foreach (var condition in conditions)
-                    if (condition != null && condition.AffectsAvailability && !condition.IsSatisfied(entity))
-                        return false;
-                return true;
-            }
+            if (!isActiveAndEnabled || !IsAvailable) return false;
+            if (conditions == null) return true;
+            foreach (var condition in conditions)
+                if (condition != null && condition.AffectsAvailability && !condition.IsSatisfied(entity, interactor))
+                    return false;
+            return true;
         }
 
         [SerializeField] private bool affectsInteractorState = true;

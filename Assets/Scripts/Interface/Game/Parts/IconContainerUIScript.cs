@@ -44,6 +44,7 @@ namespace Arcatech.UI
         [Header("Hotkey")]
         [SerializeField]
         TextMeshProUGUI hotkeyText;
+        [SerializeField] private InputPrompt hotkeyPrompt;
         [Header("Animation")]
         [SerializeField, Min(0f)]
         private float usePunchStrength = 0.12f;
@@ -74,6 +75,19 @@ namespace Arcatech.UI
             rectTransform.DOKill();
         }
 
+        public void BindHotkey(UnitActionType action)
+        {
+            if (!hotkeyText) return;
+            if (!hotkeyPrompt && !hotkeyText.TryGetComponent(out hotkeyPrompt))
+                hotkeyPrompt = hotkeyText.gameObject.AddComponent<InputPrompt>();
+
+            UIReferences.ActionPaths.TryGetValue(action, out string path);
+            hotkeyPrompt.Bind(path);
+            hotkeyPrompt.enabled = true;
+            hotkeyText.gameObject.SetActive(true);
+        }
+
+
         public IconContainerUIScript WithHotkey(string hkey)
         {
             if (hotkeyText == null)
@@ -81,6 +95,7 @@ namespace Arcatech.UI
                 return this;
             }
 
+            if (hotkeyPrompt) hotkeyPrompt.enabled = false;
             bool hasHotkey = !string.IsNullOrWhiteSpace(hkey);
 
             hotkeyText.gameObject.SetActive(hasHotkey);

@@ -55,6 +55,9 @@ namespace Arcatech.Units.Control
         /// <summary>Сменилось активное устройство (в том числе геймпад на другой геймпад).</summary>
         public event Action<InputDeviceKind, InputDevice> ActiveDeviceChanged = delegate { };
 
+        // HUD and menu prompts can outlive the player that owns the bindings.
+        public static event Action PromptsChanged;
+
         /// <summary>Ассет действий этого игрока - по нему строятся подписи кнопок (учитывает ребинды).</summary>
         public InputActionAsset Actions => _controls?.asset;
 
@@ -67,17 +70,42 @@ namespace Arcatech.Units.Control
         private void OnEnable()
         {
             EnableGameplayInput();
-            Instance = this; // простая регистрация, см. ниже
+            Instance = this;
+            InputSystem.onActionChange += OnActionChange;
+            InputSystem.onDeviceChange += OnDeviceChange;
+            PromptsChanged?.Invoke();
         }
 
         private void OnDisable()
         {
+            InputSystem.onActionChange -= OnActionChange;
+            InputSystem.onDeviceChange -= OnDeviceChange;
             ResetInputValues();
 
             _controls.Game.Disable();
             _controls.Minigame.Disable();
 
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+                PromptsChanged?.Invoke();
+            }
+        }
+
+        private void OnActionChange(object source, InputActionChange change)
+        {
+            if (change == InputActionChange.BoundControlsChanged && ReferenceEquals(source, Actions) && Instance == this)
+                PromptsChanged?.Invoke();
+        }
+
+        private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+        {
+            if (Instance != this) return;
+            if (change == InputDeviceChange.ConfigurationChanged && device is Keyboard)
+                PromptsChanged?.Invoke();
+
+            if (device == LastUsedDevice && change is InputDeviceChange.Removed or InputDeviceChange.Disconnected)
+                SetDevice(Keyboard.current);
         }
 
         private void ResetInputValues()
@@ -271,9 +299,17 @@ namespace Arcatech.Units.Control
             InputDevice device = context.control?.device;
             if (device == null || device == LastUsedDevice) return;
 
+            SetDevice(device);
+        }
+
+        private void SetDevice(InputDevice device)
+        {
+            bool wasGamepad = ActiveDeviceKind == InputDeviceKind.Gamepad;
             LastUsedDevice = device;
             ActiveDeviceKind = device is Gamepad ? InputDeviceKind.Gamepad : InputDeviceKind.KeyboardMouse;
             ActiveDeviceChanged.Invoke(ActiveDeviceKind, device);
+            if (Instance == this && (wasGamepad || device is Gamepad))
+                PromptsChanged?.Invoke();
         }
 
         private static Vector2 ApplyDeadZone(Vector2 value, float deadZone)

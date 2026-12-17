@@ -308,7 +308,7 @@ namespace Arcatech.Stats
             float? expire = eff.infiniteDuration ? (float?)null : now + Mathf.Max(0f, eff.durationSeconds);
 
             foreach (var d in eff.instantDeltas)
-                ApplyDelta(d, s, key);
+                ApplyDelta(d, s, key, isImmediate: true);
 
             // Persistent Max modifiers (с возможными условиями)
             var effectMods = eff.persistentModifiers
@@ -342,7 +342,7 @@ namespace Arcatech.Stats
             return true;
         }
 
-        public bool ApplyInstantDelta(StatDelta delta, BaseGameEntityComponent source, EffectKey key)
+        public bool ApplyInstantDelta(StatDelta delta, BaseGameEntityComponent source, EffectKey key, bool isImmediate = true)
         {
             bool isHarm = delta.target == StatTarget.Current && delta.amount < 0f;
 
@@ -357,11 +357,11 @@ namespace Arcatech.Stats
             }
 
             var localKey = new SourceKey(source, key.SourceId?.GetHashCode() ?? 0, ExpendType.ActionResult);
-            ApplyDelta(delta, source, localKey);
+            ApplyDelta(delta, source, localKey, isImmediate);
             return true;
         }
 
-        private void ApplyDelta(StatDelta d, BaseGameEntityComponent source, SourceKey key)
+        private void ApplyDelta(StatDelta d, BaseGameEntityComponent source, SourceKey key, bool isImmediate = false)
         {
             var sr = EnsureStat(d.stat);
 
@@ -384,11 +384,11 @@ namespace Arcatech.Stats
                     durationOverride: null, type: d.stat);
             }
 
-            SetCurrentInternal(d.stat, newCurrent, key.expendType, key.source);
+            SetCurrentInternal(d.stat, newCurrent, key.expendType, key.source, isImmediate);
         }
 
         private void SetCurrentInternal(ResourceStatType stat, float newCurrent,
-            ExpendType type, BaseGameEntityComponent contributionSource)
+            ExpendType type, BaseGameEntityComponent contributionSource, bool isImmediate = false)
         {
             var sr = EnsureStat(stat);
             float oldCurrent = sr.current;
@@ -397,7 +397,7 @@ namespace Arcatech.Stats
             if (newCurrent == oldCurrent) return;
 
             sr.current = newCurrent;
-            UpdateViewers(stat, sr.current, sr.max, newCurrent - oldCurrent, type, contributionSource);
+            UpdateViewers(stat, sr.current, sr.max, newCurrent - oldCurrent, type, contributionSource, isImmediate);
 
             // NEW: единая точка проверки условия смерти —
             // сюда стекаются все изменения Current (инстант, периодика, пересчёт Max)
@@ -726,10 +726,10 @@ namespace Arcatech.Stats
         }
 
         private void UpdateViewers(ResourceStatType type, float current, float max, float delta,
-            ExpendType expendType, BaseGameEntityComponent source)
+            ExpendType expendType, BaseGameEntityComponent source, bool isImmediate)
         {
             foreach (var v in statUpdatesViewers)
-                v.HandleStatsUpdate(type, current, max, delta, expendType, source);
+                v.HandleStatsUpdate(type, current, max, delta, expendType, source, isImmediate);
         }
 
         private void NotifyShieldViewers(ResourceStatType stat)

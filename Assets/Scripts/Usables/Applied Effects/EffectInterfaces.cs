@@ -1,4 +1,4 @@
-﻿using Arcatech.Stats;
+using Arcatech.Stats;
 
 namespace Arcatech.Usables.Effects
 {
@@ -14,7 +14,7 @@ namespace Arcatech.Usables.Effects
     /// </summary>
     public interface IStatReceiver : IEffectReceiver,IInvulnerability
     {
-        bool ApplyInstantDelta(StatDelta delta, BaseGameEntityComponent source, EffectKey key);
+        bool ApplyInstantDelta(StatDelta delta, BaseGameEntityComponent source, EffectKey key, bool isImmediate = true);
 
     }
     public interface IShieldReceiver : IEffectReceiver

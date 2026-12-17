@@ -34,6 +34,7 @@ namespace Arcatech.MiniGames
 
             [Tooltip("Image с иконкой кнопки остановки этого кольца (подставляется под текущее устройство)")]
             public Image keyImage;
+            public Arcatech.UI.InputPrompt keyPrompt;
 
             [HideInInspector] public bool isStopped;
             [HideInInspector] public float currentAngle;
@@ -80,6 +81,7 @@ namespace Arcatech.MiniGames
             {
                 rings[ring.stopKey] = ring;
                 BindGlyph(ring.keyImage, ring.stopKey);
+                if (ring.keyPrompt) ring.keyPrompt.Bind($"Minigame/{ring.stopKey}");
             }
             // Инициализация колец
             foreach (var ring in rings.Values)

@@ -5,14 +5,18 @@ namespace Arcatech.Interactions
 {
     public class StatusInteractionCondition : InteractionCondition
     {
+        [SerializeField] private ConditionOwner statusOwner = ConditionOwner.Target;
         [SerializeField] private bool entityIsStunned = true;
 
-        public override bool IsSatisfied(BaseGameEntityComponent target) =>
-            target != null && target.Stunned == entityIsStunned;
+        public override bool IsSatisfied(BaseGameEntityComponent target, BaseGameEntityComponent interactor)
+        {
+            var owner = statusOwner == ConditionOwner.Interactor ? interactor : target;
+            return owner && owner.Stunned == entityIsStunned;
+        }
 
         public override void Check(InteractionContext ctx, UnityAction<InteractionState> callback)
         {
-            callback.Invoke(IsSatisfied(ctx.Target) ? InteractionState.Success : InteractionState.Failure);
+            callback.Invoke(IsSatisfied(ctx.Target, ctx.Interactor?.Entity) ? InteractionState.Success : InteractionState.Failure);
         }
 
     }

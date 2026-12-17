@@ -1,11 +1,24 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using TMPro;
 
 namespace Arcatech.UI
 {
     [RequireComponent(typeof(Image))]
     public class TerminalButton : Button
     {
+        public enum Style { Local, Primary, Secondary, Danger, Tab, Compact, Icon }
+
+        [SerializeField] private Style _style;
+        [SerializeField] private bool _useLocalColors;
+        [SerializeField] private TextMeshProUGUI _blockedReasonLabel;
+        [SerializeField, TextArea] private string _blockedReason;
+        private UITheme _theme;
+        private bool _navigationFocus;
+        private bool _activeTab;
+        private Outline _focusOutline;
+        private Image _tabMarker;
 
         [Header("Visual Elements")] [SerializeField]
         private Image _background; // BG (text)
@@ -29,6 +42,50 @@ namespace Arcatech.UI
         [SerializeField] private Color _frameDisabled = new Color(0.3f, 0.3f, 0.3f);
 
         [Header("Animation")] [SerializeField] private float _fadeDuration = 0.15f;
+
+        protected override void OnEnable()
+        {
+            _theme = Application.isPlaying ? UITheme.Default : null;
+            base.OnEnable();
+            if (_theme) _theme.Changed += RefreshStyle;
+        }
+
+        protected override void OnDisable()
+        {
+            if (_theme) _theme.Changed -= RefreshStyle;
+            _navigationFocus = false;
+            if (_focusOutline) _focusOutline.enabled = false;
+            base.OnDisable();
+        }
+
+        public override void OnSelect(BaseEventData eventData)
+        {
+            _navigationFocus = eventData is not PointerEventData;
+            base.OnSelect(eventData);
+        }
+
+        public override void OnDeselect(BaseEventData eventData)
+        {
+            _navigationFocus = false;
+            base.OnDeselect(eventData);
+        }
+
+        public void SetActiveTab(bool active)
+        {
+            _activeTab = active;
+            RefreshStyle();
+        }
+
+        public void SetBlockedReason(string reason)
+        {
+            _blockedReason = reason;
+            RefreshStyle();
+        }
+
+        private void RefreshStyle()
+        {
+            if (isActiveAndEnabled) DoStateTransition(currentSelectionState, true);
+        }
 
         protected override void DoStateTransition(SelectionState state, bool instant)
         {
@@ -63,7 +120,82 @@ namespace Arcatech.UI
                     break;
             }
 
+            if (_style != Style.Local && !_useLocalColors && _theme)
+                (bgColor, frameColor) = GetThemedColors(state);
             ApplyColors(bgColor, frameColor, instant);
+            if (_blockedReasonLabel)
+            {
+                _blockedReasonLabel.text = _blockedReason;
+                _blockedReasonLabel.gameObject.SetActive(state == SelectionState.Disabled && !string.IsNullOrEmpty(_blockedReason));
+            }
+            if (Application.isPlaying && _style != Style.Local)
+                ApplyMarkers(state != SelectionState.Disabled);
+        }
+
+        private (Color, Color) GetThemedColors(SelectionState state)
+        {
+            var palette = _theme.Palette;
+            Color accent = _style == Style.Danger ? palette.AlertRed : palette.ArcaCyan;
+            Color frame = _style switch
+            {
+                Style.Primary or Style.Danger => accent,
+                Style.Tab when _activeTab => accent,
+                Style.Compact or Style.Icon => palette.Locked,
+                _ => palette.TechnoBlue
+            };
+            float tint = _style switch
+            {
+                Style.Primary => 0.20f,
+                Style.Danger => 0.16f,
+                Style.Tab when _activeTab => 0.14f,
+                Style.Compact => 0.05f,
+                Style.Icon => 0f,
+                _ => 0.08f
+            };
+            Color surface = Color.Lerp(palette.PanelSurface, accent, tint);
+            return state switch
+            {
+                SelectionState.Highlighted => (Color.Lerp(surface, accent, 0.23f), palette.ArcaCyan),
+                SelectionState.Pressed => (Color.Lerp(surface, palette.BaseBackground, 0.5f), accent),
+                SelectionState.Selected when _navigationFocus => (surface, palette.TextPrimary),
+                SelectionState.Disabled => (palette.BaseBackground, palette.Locked),
+                _ => (surface, frame)
+            };
+        }
+
+        private void ApplyMarkers(bool available)
+        {
+            bool focused = available && _navigationFocus && _frame;
+            if (focused && !_focusOutline)
+            {
+                _focusOutline = _frame.gameObject.AddComponent<Outline>();
+                _focusOutline.effectDistance = new Vector2(2f, 2f);
+            }
+            if (_focusOutline)
+            {
+                _focusOutline.effectColor = _theme ? _theme.Palette.ArcaCyan : _frameHover;
+                _focusOutline.enabled = focused;
+            }
+
+            bool tab = _style == Style.Tab && _activeTab;
+            if (tab && !_tabMarker)
+            {
+                var marker = new GameObject("Active tab", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                marker.layer = gameObject.layer;
+                var rect = (RectTransform)marker.transform;
+                rect.SetParent(transform, false);
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.right;
+                rect.offsetMin = new Vector2(4f, 0f);
+                rect.offsetMax = new Vector2(-4f, 3f);
+                _tabMarker = marker.GetComponent<Image>();
+                _tabMarker.raycastTarget = false;
+            }
+            if (_tabMarker)
+            {
+                _tabMarker.gameObject.SetActive(tab);
+                _tabMarker.color = _theme ? (available ? _theme.Palette.ArcaCyan : _theme.Palette.Locked) : _frameSelected;
+            }
         }
 
         private void ApplyColors(Color bgColor, Color frameColor, bool instant)

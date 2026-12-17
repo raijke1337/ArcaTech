@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Arcatech.Stats;
@@ -19,6 +19,7 @@ namespace Arcatech.Usables.Effects
     public sealed class StatChangeResult : BaseResult
     {
         private readonly IReadOnlyList<StatDelta> _instantDeltas;
+        private readonly bool _isImmediate;
 
         // cached so we resolve the attacker's outgoing modifiers without re-searching
         private EffectsReceiverComponent _attackerReceiver;
@@ -26,6 +27,8 @@ namespace Arcatech.Usables.Effects
 
         public StatChangeResult(AppliedStatsDeltaEffect cfg) : base(cfg)
         {
+            _isImmediate = cfg.periodicity.kind == PeriodicityKind.OneShot &&
+                           cfg.periodicity.oneShotMoment == OneShotMoment.AtStart;
             _instantDeltas = cfg.instantDeltas != null
                 ? (IReadOnlyList<StatDelta>)cfg.instantDeltas
                 : Array.Empty<StatDelta>();
@@ -64,7 +67,7 @@ namespace Arcatech.Usables.Effects
                     // If ever needed: if (!d.condition.IsEmpty &&
                     //     !receiver.CheckStatsConditionGroup(d.condition)) continue;
 
-                    receiver.ApplyInstantDelta(d, ctx.Source, key);
+                    receiver.ApplyInstantDelta(d, ctx.Source, key, _isImmediate);
                 }
             }
         }

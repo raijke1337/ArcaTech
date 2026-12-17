@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 9131426184779123641}
   - component: {fileID: 2257764814192490582}
   - component: {fileID: 6692655088033543793}
+  - component: {fileID: 5501399533730903001}
   m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
@@ -45,6 +46,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 49930226229596535}
   m_CullTransparentMesh: 1
+--- !u!114 &5501399533730903001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 49930226229596535}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2bb580fbd71d2d1cd869c10b1c145ed, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  colorRole: 0
+  fontRole: 1
+  localAlpha: 1
+  backdrop: 0
 --- !u!114 &6692655088033543793
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -256,6 +273,7 @@ GameObject:
   - component: {fileID: 2580448703195273068}
   - component: {fileID: 8999957838657603625}
   - component: {fileID: 3602371078325709068}
+  - component: {fileID: 5501399533730903002}
   m_Layer: 5
   m_Name: Title
   m_TagString: Untagged
@@ -290,6 +308,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2198651724657683350}
   m_CullTransparentMesh: 1
+--- !u!114 &5501399533730903002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2198651724657683350}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2bb580fbd71d2d1cd869c10b1c145ed, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  colorRole: 0
+  fontRole: 1
+  localAlpha: 1
+  backdrop: 0
 --- !u!114 &3602371078325709068
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -796,6 +830,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   continueButton: {fileID: 82141181819973713}
   overwriteConfirmWindow: {fileID: 6725897698775122714}
+  overwriteCancel: {fileID: 1065488705612222802}
+  overwriteAccept: {fileID: 1065488705612222803}
 --- !u!1 &7900641016442026882
 GameObject:
   m_ObjectHideFlags: 0
@@ -1184,6 +1220,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: MenuFrame
+      objectReference: {fileID: 0}
+    - target: {fileID: 1065488705612222801, guid: 2e05388183836bd4da9df9d2956859aa,
+        type: 3}
+      propertyPath: profile
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2048,6 +2089,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3541900829185917709, guid: 56d62a0c70096054e9a067a1c7f45b9e,
         type: 3}
+      propertyPath: _style
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3541900829185917709, guid: 56d62a0c70096054e9a067a1c7f45b9e,
+        type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
       value: Arcatech.UI.MenuPrefabControllerComp, Assembly-CSharp
       objectReference: {fileID: 0}
@@ -2177,6 +2223,17 @@ RectTransform:
     type: 3}
   m_PrefabInstance: {fileID: 4073814975636853277}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1065488705612222802 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3541900829185917709, guid: 56d62a0c70096054e9a067a1c7f45b9e, type: 3}
+  m_PrefabInstance: {fileID: 4073814975636853277}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df10ca72fe654991b2019bf6600e0ff7, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1001 &6476467069732446795
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2538,6 +2595,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
       value: OnContinue
+      objectReference: {fileID: 0}
+    - target: {fileID: 3541900829185917709, guid: 56d62a0c70096054e9a067a1c7f45b9e,
+        type: 3}
+      propertyPath: _style
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3541900829185917709, guid: 56d62a0c70096054e9a067a1c7f45b9e,
         type: 3}
@@ -3016,6 +3078,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3541900829185917709, guid: 56d62a0c70096054e9a067a1c7f45b9e,
         type: 3}
+      propertyPath: _style
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 3541900829185917709, guid: 56d62a0c70096054e9a067a1c7f45b9e,
+        type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
       value: Arcatech.UI.MenuPrefabControllerComp, Assembly-CSharp
       objectReference: {fileID: 0}
@@ -3145,6 +3212,17 @@ RectTransform:
     type: 3}
   m_PrefabInstance: {fileID: 8514353321226320734}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1065488705612222803 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3541900829185917709, guid: 56d62a0c70096054e9a067a1c7f45b9e, type: 3}
+  m_PrefabInstance: {fileID: 8514353321226320734}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df10ca72fe654991b2019bf6600e0ff7, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1001 &8978964388195528171
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3177,6 +3255,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
       value: OnNew
+      objectReference: {fileID: 0}
+    - target: {fileID: 3541900829185917709, guid: 56d62a0c70096054e9a067a1c7f45b9e,
+        type: 3}
+      propertyPath: _style
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3541900829185917709, guid: 56d62a0c70096054e9a067a1c7f45b9e,
         type: 3}

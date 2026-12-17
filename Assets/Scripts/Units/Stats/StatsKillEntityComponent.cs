@@ -1,4 +1,4 @@
-﻿using Arcatech.Units;
+using Arcatech.Units;
 using KBCore.Refs;
 using UnityEngine;
 
@@ -22,7 +22,7 @@ namespace Arcatech.Stats
         }
 
         public void HandleStatsUpdate(ResourceStatType stat, float statCurrent, float statMax, float statDelta, EntityStatsComponent.ExpendType changeType,
-            BaseGameEntityComponent source)
+            BaseGameEntityComponent source, bool isImmediate = false)
         {
             if (stat == ResourceStatType.Health && statCurrent <= 0)
             {

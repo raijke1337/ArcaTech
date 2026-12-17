@@ -22,14 +22,18 @@ namespace Arcatech.UI
         private ResourceStatType[] _typesCached;
 
         public void HandleStatsUpdate(ResourceStatType stat, float statCurrent, float statMax, float statDelta, EntityStatsComponent.ExpendType changeType,
-            BaseGameEntityComponent source)
+            BaseGameEntityComponent source, bool isImmediate = false)
         {
             if (!init) InitBars();
             var bar = _barsDict[stat];
             // Equipment can remove a resource entirely. Empty but available resources stay visible.
             bool visible = statMax > 0f;
             if (bar.gameObject.activeSelf != visible) bar.gameObject.SetActive(visible);
-            if (!visible) return;
+            if (!visible)
+            {
+                bar.UpdateValue(0f, 0f, 0f);
+                return;
+            }
             switch (changeType)
             {
                 case EntityStatsComponent.ExpendType.None:

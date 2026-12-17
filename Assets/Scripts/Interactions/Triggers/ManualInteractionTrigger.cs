@@ -1,5 +1,6 @@
 ﻿using Arcatech.Managers;
 using Arcatech.Texts;
+using Arcatech.Units.Control;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -48,10 +49,17 @@ namespace Arcatech.Interactions
         public string TooltipBody => commandDescription != null ? commandDescription.Text : "{Interact}";
 
         // Пока идёт взаимодействие или объект "выключен" - подсказку не показываем.
-        public bool CanShowTooltip =>
-            isActiveAndEnabled &&
-            interactableComponent != null &&
-            interactableComponent.CanInteract;
+        public bool CanShowTooltip
+        {
+            get
+            {
+                if (!isActiveAndEnabled || interactableComponent == null) return false;
+
+                var input = PlayerInputGateway.Instance;
+                var player = input && input.TryGetComponent(out IInteractor interactor) ? interactor.Entity : null;
+                return interactableComponent.CanInteract(player);
+            }
+        }
 
         public Vector3 TooltipAnchor =>
             interactableComponent != null && interactableComponent.Entity != null && interactableComponent.Entity.EffectSpawn != null

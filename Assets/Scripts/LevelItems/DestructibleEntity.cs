@@ -64,7 +64,7 @@ namespace Arcatech
             return damage;
         }
 
-        public bool ApplyInstantDelta(StatDelta delta, BaseGameEntityComponent source, EffectKey key)
+        public bool ApplyInstantDelta(StatDelta delta, BaseGameEntityComponent source, EffectKey key, bool isImmediate = true)
         {
             if (!_hitDamage.HasValue || _remainingHits == 0 || !isActiveAndEnabled || Invulnerable ||
                 delta.stat != ResourceStatType.Health || delta.target != StatTarget.Current || !(delta.amount < 0f))

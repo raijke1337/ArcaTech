@@ -9,7 +9,7 @@ namespace Arcatech.Interactions
     public sealed class EntitiesDeadCondition : InteractionCondition
     {
         [SerializeField] private BaseGameEntityComponent[] entitites;
-        public override bool IsSatisfied(BaseGameEntityComponent target)
+        public override bool IsSatisfied(BaseGameEntityComponent target, BaseGameEntityComponent interactor)
         {
             if (entitites.Length == 0) return true;
             bool satisfied = true;

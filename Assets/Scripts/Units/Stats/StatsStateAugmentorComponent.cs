@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Arcatech.Actions;
@@ -148,7 +148,7 @@ namespace Arcatech.Stats
 
 
         public void HandleStatsUpdate(ResourceStatType stat, float statCurrent, float statMax, float statDelta, EntityStatsComponent.ExpendType changeType,
-            BaseGameEntityComponent source)
+            BaseGameEntityComponent source, bool isImmediate = false)
         {
             if (_stateMachineCtx != null && stat == ResourceStatType.Health &&
                 !(usesStun && _stateMachineCtx.StunnedState) &&
