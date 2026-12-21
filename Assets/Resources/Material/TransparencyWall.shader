@@ -39,7 +39,7 @@ Shader "ARCA/CoverToon"
 
         [Header(Transparency)]
         _FadeAmount ("Fade Amount (скрипт)", Range(0.0, 1.0)) = 0.0
-        [Toggle] _ArcaOccluder ("Вырезать перед Теилс", Float) = 1.0
+        [Toggle] _ArcaOccluder ("Вырезать перед Тэйлой", Float) = 1.0
     }
     SubShader
     {

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Arcatech.Stats;
 using KBCore.Refs;
 using SpankyBoy.JuiceUI.Free;
 using UnityEngine;
@@ -12,6 +13,7 @@ namespace Arcatech.UI
         [Header("References")]
         [SerializeField]
         private IconContainerUIScript iconPrefab;
+        [SerializeField] private TerminalActionSlot terminalSlotPrefab;
 
         [SerializeField]
         private Transform usablesParent;
@@ -21,13 +23,15 @@ namespace Arcatech.UI
 
         private readonly Dictionary<UnitActionType, IconContainerUIScript> usablesIcons =
             new Dictionary<UnitActionType, IconContainerUIScript>();
-        private bool terminalLayout;
+        private readonly Dictionary<UnitActionType, TerminalActionSlot> terminalSlots = new();
+        private PlayerHudTerminal terminalLayout;
 
-        public void UseTerminalLayout()
+        public void UseTerminalLayout(PlayerHudTerminal terminal)
         {
-            terminalLayout = true;
-            PlayerHudTerminal.Place((RectTransform)transform, 0, 0, 488, 184);
-            PlayerHudTerminal.Place((RectTransform)usablesParent, 0, 0, 488, 184);
+            terminalLayout = terminal;
+            Vector2 size = terminal.TerminalSize;
+            PlayerHudTerminal.Place((RectTransform)transform, 0, 0, size.x, size.y);
+            PlayerHudTerminal.Place((RectTransform)usablesParent, 0, 0, size.x, size.y);
             if (TryGetComponent(out LayoutGroup outerLayout)) outerLayout.enabled = false;
             if (usablesParent.TryGetComponent(out LayoutGroup rowLayout)) rowLayout.enabled = false;
             if (usablesParent.TryGetComponent(out ContentSizeFitter fitter)) fitter.enabled = false;
@@ -35,8 +39,15 @@ namespace Arcatech.UI
                 child.gameObject.SetActive(false);
         }
 
-        public void LoadIcons(Dictionary<UnitActionType, IUsable> usables)
+        public void LoadIcons(Dictionary<UnitActionType, IUsable> usables,
+            EntityStatsComponent stats = null, UnitInputsComponent inputs = null)
         {
+            if (terminalLayout && terminalSlotPrefab)
+            {
+                LoadTerminalSlots(usables, stats, inputs);
+                return;
+            }
+
             if (usables == null)
             {
                 HideAllIcons();
@@ -68,6 +79,34 @@ namespace Arcatech.UI
             }
         }
 
+        private void LoadTerminalSlots(Dictionary<UnitActionType, IUsable> usables,
+            EntityStatsComponent stats, UnitInputsComponent inputs)
+        {
+            for (int i = 0; i < UIReferences.ShownUsableTypes.Count; i++)
+            {
+                var action = UIReferences.ShownUsableTypes[i];
+                terminalSlots.TryGetValue(action, out var slot);
+                if (usables == null || !usables.TryGetValue(action, out var usable) || usable == null)
+                {
+                    if (slot) slot.gameObject.SetActive(false);
+                    continue;
+                }
+
+                if (!slot)
+                {
+                    slot = Instantiate(terminalSlotPrefab, usablesParent);
+                    slot.name = $"Terminal Action [{action}]";
+                    Rect layout = terminalLayout.ActionSlotRect(i);
+                    PlayerHudTerminal.Place((RectTransform)slot.transform,
+                        layout.x, layout.y, layout.width, layout.height);
+                    terminalSlots[action] = slot;
+                }
+
+                slot.gameObject.SetActive(true);
+                slot.Bind(action, usable, stats, inputs);
+            }
+        }
+
         public void HandlePlayerAction(UnitActionType action, bool success)
         {
             if (usablesIcons.TryGetValue(action, out IconContainerUIScript icon) &&
@@ -90,8 +129,9 @@ namespace Arcatech.UI
             if (terminalLayout)
             {
                 var rect = (RectTransform)newIcon.transform;
-                PlayerHudTerminal.Place(rect, 15 + UIReferences.ShownUsableTypes.IndexOf(actionType) * 77, 109, 96, 96);
-                rect.localScale = Vector3.one * 0.67f;
+                Rect layout = terminalLayout.ActionSlotRect(UIReferences.ShownUsableTypes.IndexOf(actionType));
+                PlayerHudTerminal.Place(rect, layout.x + 1, layout.y + 3, 96, 96);
+                rect.localScale = Vector3.one * (Mathf.Min(layout.width, layout.height) / 72f * 0.67f);
             }
 
             newIcon.name = $"Usable Icon [{actionType}]";

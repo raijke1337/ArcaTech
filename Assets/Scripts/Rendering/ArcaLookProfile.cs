@@ -36,7 +36,7 @@ namespace Arcatech.Rendering
         public ArcaNightLook night = new ArcaNightLook();
     }
 
-    /// <summary>Как выглядит мир за пределами обзора Теилс.</summary>
+    /// <summary>Как выглядит мир за пределами обзора Тэйлы.</summary>
     [Serializable]
     public sealed class ArcaNightLook
     {

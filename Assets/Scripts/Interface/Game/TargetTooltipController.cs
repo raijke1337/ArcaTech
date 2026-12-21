@@ -17,8 +17,8 @@ namespace Arcatech.UI
     /// решает всё: если это не объект с подсказкой (стена, пол, враг) - подсказки нет.
     /// Чужие триггерные зоны пропускаются, поэтому "сквозь стену" подсказка не появится.
     ///
-    /// Геймпад: курсора нет, поэтому показывается подсказка объекта, в зону которого вошла Теилс,
-    /// над самим объектом.
+    /// Геймпад: выбирается объект, в зону которого вошла Тэйлы.
+    /// PresentCursor может отобразить эту цель в прицеле и поглотить всплывающую подсказку.
     ///
     /// Кнопки в тексте ({Interact} и т.п.) пересобираются при смене устройства на лету.
     /// </summary>
@@ -27,6 +27,7 @@ namespace Arcatech.UI
         [SerializeField] private FloatingTooltipComponent view;
         [Tooltip("Иконки кнопок. Пусто - кнопки выводятся текстом: [F], [X], [Square].")]
         [SerializeField] private InputGlyphSet glyphs;
+        internal InputGlyphSet Glyphs => glyphs;
 
         [Header("Наведение мышью")]
         [Tooltip("Слои, которые участвуют в рейкасте: объекты с подсказками И всё, что может их перекрыть (стены, укрытия, пол).")]
@@ -77,7 +78,7 @@ namespace Arcatech.UI
             if (view != null && glyphs != null) view.SetSpriteAsset(glyphs.SpriteAsset);
         }
 
-        /// <summary>Теилс вошла/вышла из зоны взаимодействия объекта.</summary>
+        /// <summary>Тэйла вошла/вышла из зоны взаимодействия объекта.</summary>
         public void SetInRange(ITargetTooltip target, bool inRange)
         {
             if (target == null) return;

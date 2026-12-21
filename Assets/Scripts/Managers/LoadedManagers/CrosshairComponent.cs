@@ -91,17 +91,26 @@ namespace Arcatech.UI
         private Object context;
         private CrosshairGraphic art;
         private Image badge;
-        private TextMeshProUGUI key, action;
+        private TextMeshProUGUI key, action, finisherKey;
+        private TMP_SpriteAsset promptSpriteAsset;
         private RectTransform root;
         private Canvas hud;
         private bool ownsCursor, previousCursor;
         private Transform cachedTarget;
         private readonly List<Renderer> parts = new();
         public bool WarningActive => Time.unscaledTime-warned < flashPeriod*flashes;
+        internal Rect FinisherKeyPlate { get; private set; }
 
         public void Warn()
         {
             if (!WarningActive) warned = Time.unscaledTime;
+        }
+
+        internal void SetPromptSpriteAsset(TMP_SpriteAsset spriteAsset)
+        {
+            promptSpriteAsset = spriteAsset;
+            if (key) key.spriteAsset = spriteAsset;
+            if (finisherKey) finisherKey.spriteAsset = spriteAsset;
         }
 
         public void Hide()
@@ -149,7 +158,8 @@ namespace Arcatech.UI
             outline.effectDistance = new Vector2(1,-1);
             key = Child<TextMeshProUGUI>("Binding");
             action = Child<TextMeshProUGUI>("Action");
-            foreach (var label in new[]{key,action})
+            finisherKey = Child<TextMeshProUGUI>("Finisher Binding");
+            foreach (var label in new[]{key,action,finisherKey})
             {
                 label.font = font;
                 label.fontSize = fontSize;
@@ -158,6 +168,7 @@ namespace Arcatech.UI
                 label.overflowMode = TextOverflowModes.Ellipsis;
                 label.color = light;
             }
+            SetPromptSpriteAsset(promptSpriteAsset);
         }
 
         // Ignore transient particles, trails and UI when measuring the visible model.
@@ -277,10 +288,28 @@ namespace Arcatech.UI
             reveal = interact ? Phase(t - expansion - Mathf.Max(dotFade, lockSettle), slide) : 0;
             warning = WarningActive ? .55f+.45f*Mathf.Cos((Time.unscaledTime-warned)*2*Mathf.PI/flashPeriod):0;
             badge.enabled = finish;
+            finisherKey.enabled = finish && !string.IsNullOrEmpty(binding);
+            FinisherKeyPlate = default;
             if (finish)
             {
                 badge.rectTransform.sizeDelta = Vector2.one*skullSize;
                 badge.rectTransform.anchoredPosition = Vector2.up*(radius.y+skullSize*.5f+3);
+                if (finisherKey.enabled)
+                {
+                    if (finisherKey.text != binding)
+                    {
+                        finisherKey.text = binding;
+                        finisherKey.rectTransform.sizeDelta =
+                            new Vector2(finisherKey.preferredWidth + 12f, skullSize);
+                    }
+                    float offset = skullSize * .5f + 8f + finisherKey.rectTransform.sizeDelta.x * .5f;
+                    float direction = pointer.x - (offset + finisherKey.rectTransform.sizeDelta.x * .5f) * scale
+                        < camera.pixelRect.xMin ? 1f : -1f;
+                    finisherKey.rectTransform.anchoredPosition =
+                        badge.rectTransform.anchoredPosition + Vector2.right * (direction * offset);
+                    Vector2 size = finisherKey.rectTransform.sizeDelta;
+                    FinisherKeyPlate = new Rect(finisherKey.rectTransform.anchoredPosition - size * .5f, size);
+                }
             }
             key.enabled = action.enabled = reveal>0;
             if (interact)

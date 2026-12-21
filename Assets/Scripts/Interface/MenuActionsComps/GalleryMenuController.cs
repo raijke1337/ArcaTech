@@ -9,6 +9,7 @@ using SpankyBoy.JuiceUI.Free;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
 
 namespace Arcatech.UI
 {
@@ -17,7 +18,7 @@ namespace Arcatech.UI
     /// Прототип: записи ловушек и костюмов задаются списками в инспекторе.
     /// Состояние панели берётся из мета-прогресса (найден / разблокирован), разблокировка списывает детали.
     ///
-    /// Контроллер - вьюха инвентаря Теилс (IUnitInventoryView): если Теилс на сцене, выбор костюма
+    /// Контроллер - вьюха инвентаря Тэйлы (IUnitInventoryView): если Тэйла на сцене, выбор костюма
     /// уходит в её EntityInventoryComponent событием ViewChangedInventory.
     /// В любом случае выбор пишется в сейв, откуда его берёт инвентарь при загрузке.
     /// </summary>
@@ -37,9 +38,26 @@ namespace Arcatech.UI
         [SerializeField] private Transform costumesListRoot;
         [Tooltip("Необязательно: счётчик собранных деталей")]
         [SerializeField] private TMP_Text partsCounterText;
+        [SerializeField] private TMP_Text crystalDustCounterText;
+
+        [Header("Workshop navigation")]
+        [SerializeField] private GameObject catalogWindow;
+        [SerializeField] private TerminalButton trapsButton;
+        [SerializeField] private TerminalButton costumesButton;
+        [SerializeField] private TMP_Text catalogTitle;
+        [SerializeField] private TMP_Text emptyCatalogLabel;
+        [Header("Workshop exhibits")]
+        [SerializeField] private RectTransform exhibitMarkersRoot;
+        [SerializeField] private TerminalButton exhibitMarkerPrefab;
+        [SerializeField] private GameObject exhibitDetails;
+        [SerializeField] private TMP_Text exhibitTitle;
+        [SerializeField] private Camera exhibitCamera;
+        private readonly List<(WorkshopExhibit exhibit, GalleryEntry entry, TerminalButton button)> exhibits = new();
+        private WorkshopExhibit selectedExhibit;
+        private bool showingTraps = true;
 
         [Header("Костюм")]
-        [Tooltip("Необязательно: инвентарь Теилс на этой сцене. Пусто - ищется объект с тегом Player; нет - костюм только пишется в сейв.")]
+        [Tooltip("Необязательно: инвентарь Тэйлы на этой сцене. Пусто - ищется объект с тегом Player; нет - костюм только пишется в сейв.")]
         [SerializeField] private EntityInventoryComponent playerInventoryRef;
 
         private readonly List<GalleryItemPanel> _trapPanels = new();
@@ -52,7 +70,7 @@ namespace Arcatech.UI
 
         public void RefreshView(InventoryChangeNotification notification)
         {
-            // Инвентарь Теилс изменился (в том числе не из меню): обновляем плашки.
+            // Инвентарь Тэйлы изменился (в том числе не из меню): обновляем плашки.
             if (_built) RefreshAll();
         }
 
@@ -64,9 +82,11 @@ namespace Arcatech.UI
 
             BuildPanels(trapEntries, trapsListRoot, false, _trapPanels);
             BuildPanels(costumeEntries, costumesListRoot, true, _costumePanels);
+            BuildExhibits();
             _built = true;
 
-            UI_ShowTraps();
+            if (catalogWindow) UI_CloseCatalog();
+            else ShowTab(true);
             RefreshAll();
         }
 
@@ -101,15 +121,110 @@ namespace Arcatech.UI
             GameManager.Instance.OnReturnToMain();
         }
 
-        public void UI_ShowTraps() => ShowTab(true);
-        public void UI_ShowCostumes() => ShowTab(false);
+        public void UI_ShowTraps() => ToggleCatalog(true);
+        public void UI_ShowCostumes() => ToggleCatalog(false);
+
+        public void UI_CloseCatalog()
+        {
+            if (catalogWindow) catalogWindow.SetActive(false);
+            if (trapsButton) trapsButton.SetActiveTab(false);
+            if (costumesButton) costumesButton.SetActiveTab(false);
+            if (exhibitDetails) exhibitDetails.SetActive(selectedExhibit != null);
+            var button = showingTraps ? trapsButton : costumesButton;
+            if (button && EventSystem.current) EventSystem.current.SetSelectedGameObject(button.gameObject);
+        }
+
+        private void ToggleCatalog(bool traps)
+        {
+            if (catalogWindow && catalogWindow.activeSelf && showingTraps == traps)
+            {
+                UI_CloseCatalog();
+                return;
+            }
+            ShowTab(traps);
+            if (catalogWindow) catalogWindow.SetActive(true);
+            if (exhibitDetails) exhibitDetails.SetActive(false);
+        }
 
         #endregion
 
         private void ShowTab(bool traps)
         {
+            showingTraps = traps;
             if (trapsTab != null) trapsTab.SetActive(traps);
             if (costumesTab != null) costumesTab.SetActive(!traps);
+            if (trapsButton) trapsButton.SetActiveTab(traps);
+            if (costumesButton) costumesButton.SetActiveTab(!traps);
+            if (catalogTitle) catalogTitle.text = traps ? "Traps" : "Costumes";
+            if (emptyCatalogLabel) emptyCatalogLabel.gameObject.SetActive((traps ? _trapPanels : _costumePanels).Count == 0);
+        }
+
+        private void BuildExhibits()
+        {
+            foreach (var exhibit in FindObjectsByType<WorkshopExhibit>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (exhibit.gameObject.scene != gameObject.scene) continue;
+                var entry = trapEntries.FirstOrDefault(e => e != null && !string.IsNullOrEmpty(e.BlueprintId) && e.BlueprintId == exhibit.BlueprintId);
+                TerminalButton marker = null;
+                if (entry != null && exhibitMarkersRoot && exhibitMarkerPrefab)
+                {
+                    marker = Instantiate(exhibitMarkerPrefab, exhibitMarkersRoot);
+                    var markerRect = (RectTransform)marker.transform;
+                    markerRect.sizeDelta = new Vector2(240, 64);
+                    var label = marker.GetComponentInChildren<TMP_Text>(true);
+                    label.text = entry.ResolveTitle();
+                    label.fontSize = 26;
+                    label.enableAutoSizing = true;
+                    label.fontSizeMin = 18;
+                    label.fontSizeMax = 26;
+                    marker.onClick.AddListener(() => SelectExhibit(exhibit, entry));
+                    marker.gameObject.SetActive(false);
+                }
+                exhibits.Add((exhibit, entry, marker));
+            }
+        }
+
+        private void SelectExhibit(WorkshopExhibit exhibit, GalleryEntry entry)
+        {
+            if (!exhibit || !exhibit.IsUnlocked(SaveManager.Instance.MetaProgress)) return;
+            selectedExhibit = exhibit;
+            if (exhibitTitle) exhibitTitle.text = entry.ResolveTitle();
+            if (exhibitDetails) exhibitDetails.SetActive(true);
+        }
+
+        public void UI_ExploreExhibit()
+        {
+            if (selectedExhibit && selectedExhibit.IsUnlocked(SaveManager.Instance.MetaProgress))
+                selectedExhibit.Explore();
+        }
+
+        private void LateUpdate()
+        {
+            if (!_built) return;
+            var camera = exhibitCamera ? exhibitCamera : Camera.main;
+            var progress = SaveManager.Instance.MetaProgress;
+            bool catalogOpen = catalogWindow && catalogWindow.activeSelf;
+            foreach (var (exhibit, _, marker) in exhibits)
+            {
+                if (!exhibit || !marker) continue;
+                bool visible = false;
+                if (camera && !catalogOpen && exhibit.IsUnlocked(progress))
+                {
+                    Vector3 viewport = camera.WorldToViewportPoint(exhibit.MarkerPosition);
+                    visible = viewport.z > 0 && viewport.x >= 0 && viewport.x <= 1 && viewport.y >= 0 && viewport.y <= 1;
+                    if (visible)
+                    {
+                        var rect = (RectTransform)marker.transform;
+                        rect.anchorMin = rect.anchorMax = new Vector2(viewport.x, viewport.y);
+                        rect.anchoredPosition = Vector2.zero;
+                    }
+                }
+                if (marker.gameObject.activeSelf != visible) marker.gameObject.SetActive(visible);
+            }
+            var events = EventSystem.current;
+            var initial = catalogOpen && !showingTraps ? costumesButton : trapsButton;
+            if (events && initial && (!events.currentSelectedGameObject || !events.currentSelectedGameObject.activeInHierarchy))
+                events.SetSelectedGameObject(initial.gameObject);
         }
 
         #region панели
@@ -148,9 +263,17 @@ namespace Arcatech.UI
         {
             var meta = SaveManager.Instance.MetaProgress;
             if (partsCounterText != null) partsCounterText.text = meta.partsCount.ToString();
+            if (crystalDustCounterText) crystalDustCounterText.text = meta.crystalDustCount.ToString();
 
             foreach (var panel in _trapPanels) RefreshPanel(panel, meta);
             foreach (var panel in _costumePanels) RefreshPanel(panel, meta);
+            foreach (var (exhibit, _, _) in exhibits)
+                if (exhibit) exhibit.Refresh(meta);
+            if (selectedExhibit && !selectedExhibit.IsUnlocked(meta))
+            {
+                selectedExhibit = null;
+                if (exhibitDetails) exhibitDetails.SetActive(false);
+            }
         }
 
         private static void RefreshPanel(GalleryItemPanel panel, MetaProgressData meta)
@@ -161,7 +284,7 @@ namespace Arcatech.UI
                             && entry.costume != null
                             && !string.IsNullOrEmpty(meta.equippedCostumeID)
                             && meta.equippedCostumeID == entry.costume.ID;
-            panel.Refresh(state, meta.partsCount, equipped);
+            panel.Refresh(state, meta.partsCount, meta.crystalDustCount, equipped);
         }
 
         private static GalleryEntryState GetState(GalleryEntry entry, bool isCostume, MetaProgressData meta)
@@ -186,7 +309,7 @@ namespace Arcatech.UI
         private void OnUnlockClicked(GalleryItemPanel panel)
         {
             var meta = SaveManager.Instance.MetaProgress;
-            if (!meta.TryUnlockBlueprint(panel.Entry.BlueprintId, panel.Entry.unlockCost))
+            if (!meta.TryUnlockBlueprint(panel.Entry.BlueprintId, panel.Entry.unlockCost, panel.Entry.crystalDustCost))
             {
                 // не хватает деталей или чертёж уже разблокирован: просто обновляем вид
                 RefreshAll();
@@ -201,7 +324,16 @@ namespace Arcatech.UI
         private void OnActionClicked(GalleryItemPanel panel)
         {
             if (panel.IsCostume) EquipCostume(panel.Entry);
-            else ExploreTrap(panel.Entry);
+            else
+            {
+                var match = exhibits.FirstOrDefault(e => e.exhibit && e.entry == panel.Entry);
+                if (match.exhibit)
+                {
+                    UI_CloseCatalog();
+                    SelectExhibit(match.exhibit, panel.Entry);
+                }
+                else ExploreTrap(panel.Entry);
+            }
         }
 
         private void EquipCostume(GalleryEntry entry)
@@ -217,21 +349,21 @@ namespace Arcatech.UI
             meta.equippedCostumeID = entry.costume.ID;
             SaveManager.Instance.SaveMetaProgress();
 
-            // 2. Теилс на сцене: просим её инвентарь надеть костюм сразу.
+            // 2. Тэйлы на сцене: просим её инвентарь надеть костюм сразу.
             bool equippedNow = RequestEquip(entry.costume);
             Debug.Log(equippedNow
                 ? $"[Мастерская] Костюм «{entry.ResolveTitle()}» надет и записан в сейв."
-                : $"[Мастерская] Костюм «{entry.ResolveTitle()}» записан в сейв (Теилс на сцене нет).");
+                : $"[Мастерская] Костюм «{entry.ResolveTitle()}» записан в сейв (Тэйлы на сцене нет).");
             RefreshAll();
         }
 
-        /// <returns>true, если запрос ушёл в инвентарь Теилс.</returns>
+        /// <returns>true, если запрос ушёл в инвентарь Тэйлы.</returns>
         private bool RequestEquip(EquipSO config)
         {
-            // Нет подписчика (Теилс нет на сцене или её инвентарь выключен) - событие некому обработать.
+            // Нет подписчика (Тэйлы нет на сцене или её инвентарь выключен) - событие некому обработать.
             if (playerInventoryRef == null || ViewChangedInventory == null) return false;
 
-            // Предмету нужен владелец: экипировка создаётся под объектом Теилс.
+            // Предмету нужен владелец: экипировка создаётся под объектом Тэйлы.
             var owner = playerInventoryRef.GetComponent<BaseGameEntityComponent>();
             var item = DataManager.Instance.MakeItem(config, owner);
             if (item == null) return false;

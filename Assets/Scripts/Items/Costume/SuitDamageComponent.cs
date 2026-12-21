@@ -59,6 +59,7 @@ namespace Arcatech.Items
         internal int RecoveryHealth => Stage == SuitDamageStage.Destroyed ? Durability.Damaged : Health;
         internal void RestoreHealth(int health) => ChangeHealth(health, false);
         public event Action<int, int> HealthChanged;
+        public event Action<int, int> DamageTaken;
 
         internal void Equip(Equipment equipment)
         {
@@ -152,6 +153,7 @@ namespace Arcatech.Items
                 }
             }
             HealthChanged?.Invoke(value, MaxHealth);
+            if (damage && previous > value) DamageTaken?.Invoke(previous - value, MaxHealth);
             return true;
         }
 

@@ -1,3 +1,4 @@
+using Arcatech.Items;
 using Arcatech.SaveSystem;
 using Arcatech.Stats;
 using Arcatech.Units;
@@ -13,6 +14,10 @@ namespace Arcatech
     {
         [SerializeField, Min(1)] private int hitsToBreak = 3;
         [SerializeField, Min(0f)] private float minDamagePerHit = 13f;
+
+        [Header("Inventory Reward")]
+        [SerializeField] private ItemSO rewardItem;
+        [SerializeField, Min(1)] private int rewardCount = 1;
 
         private DestructionVisualsComponent _visuals;
         private BoxCollider _box;
@@ -107,6 +112,22 @@ namespace Arcatech
             foreach (var collider in GetComponentsInChildren<Collider>())
                 collider.enabled = false;
             _effectController.SetKilled(this, true);
+            GiveReward();
+        }
+
+        private void GiveReward()
+        {
+            if (rewardItem == null) return;
+
+            var player = FindAnyObjectByType<PlayerComponent>();
+            if (player == null || player.Entity == null ||
+                !player.Entity.TryGetComponent(out EntityInventoryComponent inventory))
+            {
+                Debug.LogWarning($"{name}: cannot grant {rewardItem.name}, player inventory unavailable.", this);
+                return;
+            }
+
+            inventory.PickUpItem(rewardItem.BuildItem(player.Entity), Mathf.Max(1, rewardCount));
         }
     }
 }

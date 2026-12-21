@@ -25,6 +25,7 @@ namespace Arcatech.Items
 
         [Tooltip("Цена разблокировки в деталях")]
         [Min(0)] public int unlockCost = 100;
+        [Min(0)] public int crystalDustCost;
 
         [Tooltip("Название и картинка панели. Пусто - берутся у костюма, затем у чертежа.")]
         public Description description;

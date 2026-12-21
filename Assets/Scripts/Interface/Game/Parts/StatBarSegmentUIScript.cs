@@ -55,9 +55,9 @@ namespace Arcatech.UI
             _fill.color = _fillBaseColor;
         }
 
-        public void SetPartialAndBlink(float normalizedValue, float blinkDuration)
+        public void SetBlinking(float blinkDuration)
         {
-            SetFill(normalizedValue);
+            _fill.fillAmount = 1f;
 
             if (isActiveAndEnabled && blinkDuration > 0f)
                 StartBlink(blinkDuration);
@@ -73,7 +73,7 @@ namespace Arcatech.UI
             _fill.color = _fillBaseColor;
 
             _blinkTween = _fill
-                .DOFade(0.3f, blinkDuration * 0.5f)
+                .DOFade(0f, blinkDuration * 0.5f)
                 .SetEase(Ease.InOutSine)
                 .SetLoops(-1, LoopType.Yoyo);
         }

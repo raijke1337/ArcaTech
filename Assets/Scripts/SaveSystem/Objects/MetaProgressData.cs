@@ -15,12 +15,13 @@ namespace Arcatech.SaveSystem
     {
         /// <summary>Детали - валюта для разблокировки чертежей в Мастерской.</summary>
         public int partsCount;
+        public int crystalDustCount;
 
         /// <summary>Вся экипировка (ID EquipSO), которая есть у игрока.</summary>
         public HashSet<string> unlockedWeapons = new();
 
         /// <summary>Экипировка, назначенная в интерфейсе «Персонаж» перед уровнем.
-        /// С ней Теилс выходит на уровень. Пусто - берётся пресет игрока по умолчанию.</summary>
+        /// С ней Тэйла выходит на уровень. Пусто - берётся пресет игрока по умолчанию.</summary>
         public List<string> equippedLoadout = new();
 
         /// <summary>ID костюма (EquipSO), выбранного в Мастерской. Пусто - костюм не выбирался,
@@ -41,7 +42,7 @@ namespace Arcatech.SaveSystem
         public List<LevelMetaRecord> levelRecords = new();
 
         public bool HasAnyProgress =>
-            levelRecords.Any(r => r.isCompleted) || partsCount > 0 || unlockedWeapons.Count > 0;
+            levelRecords.Any(r => r.isCompleted) || partsCount > 0 || crystalDustCount > 0 || unlockedWeapons.Count > 0;
 
         public LevelMetaRecord GetOrCreateLevelRecord(string levelID)
         {
@@ -61,11 +62,11 @@ namespace Arcatech.SaveSystem
             return record != null;
         }
 
-        /// <summary>Разблокировка найденного чертежа в Мастерской. Списывает детали.
+        /// <summary>Разблокировка найденного чертежа в Мастерской. Списывает оба ресурса.
         /// После успешного вызова нужно SaveManager.SaveMetaProgress().</summary>
-        public bool TryUnlockBlueprint(string blueprintID, int partsCost)
+        public bool TryUnlockBlueprint(string blueprintID, int partsCost, int crystalDustCost = 0)
         {
-            if (partsCount < partsCost) return false;
+            if (partsCost < 0 || crystalDustCost < 0 || partsCount < partsCost || crystalDustCount < crystalDustCost) return false;
 
             if (foundCostumeBlueprints.Remove(blueprintID))
             {
@@ -81,6 +82,7 @@ namespace Arcatech.SaveSystem
             }
 
             partsCount -= partsCost;
+            crystalDustCount -= crystalDustCost;
             return true;
         }
     }

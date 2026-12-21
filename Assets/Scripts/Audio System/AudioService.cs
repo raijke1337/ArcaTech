@@ -128,7 +128,7 @@ namespace Arcatech.Audio
         private void SetCategoryVolumeInternal(AudioCategory category, float linear01)
         {
             float db = linear01 <= 0.0001f ? -80f : Mathf.Log10(linear01) * 20f;
-            mixer.SetFloat(category.ToString(), db);
+            mixer.SetFloat(VolumeParameter(category), db);
             _lastVolume[category] = linear01;
             PlayerPrefs.SetFloat($"vol_{category}", linear01);
         }
@@ -138,12 +138,23 @@ namespace Arcatech.Audio
             if (mute)
             {
                 if (!_lastVolume.ContainsKey(category)) _lastVolume[category] = 1f;
-                mixer.SetFloat(category.ToString(), -80f);
+                mixer.SetFloat(VolumeParameter(category), -80f);
             }
             else
             {
                 SetCategoryVolumeInternal(category, _lastVolume.TryGetValue(category, out var v) ? v : 1f);
             }
+        }
+
+        private static string VolumeParameter(AudioCategory category)
+        {
+            return category switch
+            {
+                AudioCategory.Master => "VolMaster",
+                AudioCategory.Music => "VolMusic",
+                AudioCategory.Sfx => "VolFX",
+                _ => category.ToString()
+            };
         }
 
         private IEnumerator CrossfadeMusic(SoundDefinition track, float duration)

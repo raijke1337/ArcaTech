@@ -31,6 +31,7 @@ namespace Arcatech.Managers
         [SerializeField] private KnockOutPanel koWindow;
         [SerializeField] private PanelAnimator fade;
         [SerializeField] private PanelAnimator pauseWindow;
+        [SerializeField] private UnityEngine.UI.Button pauseResumeButton;
         [Tooltip("Кнопка «Попробовать ещё раз» на экране поражения - выключается, когда жизней не осталось")]
         [SerializeField] private UnityEngine.UI.Button retryAtCheckpointButton;
         [Tooltip("Окно «Сводка прохождения уровня»")]
@@ -75,6 +76,7 @@ namespace Arcatech.Managers
             EventBus<PauseToggleEvent>.Register(_pauseToggleBind);
 
             Tooltips.Bind(floatingTooltip);
+            if (crosshair) crosshair.SetPromptSpriteAsset(Tooltips.Glyphs?.SpriteAsset);
             Tooltips.PresentCursor = UpdateCrosshairPosition;
             Tooltips.TooltipsEnabled = showTooltip;
             Tooltips.Suppressed = _tooltipsSuppressed || _armorReaction;
@@ -183,8 +185,10 @@ namespace Arcatech.Managers
         private PlayerUnitInputsComponent _playerInputs;
         private InputActionMap _gameplay;
         private ITargetTooltip _promptSource;
-        private void InvalidatePrompt() => _promptSource = null;
+        private void InvalidatePrompt() => _binding = null;
         private string _binding, _caption;
+        private string InteractionBinding => _binding ??= InputPromptFormatter.GetPrompt(
+            UIReferences.ActionPaths[UnitActionType.Use], Tooltips.Glyphs, "—");
         private BaseGameEntityComponent _checkedTarget;
         private ManualInteractionTrigger _finisherTrigger;
 
@@ -202,7 +206,7 @@ namespace Arcatech.Managers
             }
         }
 
-        /// <summary>Теилс вошла/вышла из зоны взаимодействия объекта с подсказкой
+        /// <summary>Тэйла вошла/вышла из зоны взаимодействия объекта с подсказкой
         /// (нужно для геймпада: подсказка показывается без курсора).</summary>
         public void NotifyTargetInRange(ITargetTooltip target, bool inRange)
         {
@@ -286,10 +290,14 @@ namespace Arcatech.Managers
                 _armorReaction || _levelCompleted || _tooltipsSuppressed)
             {
                 crosshair.Hide();
-                return false;
+                return input && input.ActiveDeviceKind == InputDeviceKind.Gamepad;
             }
             if (!gameplayCamera) gameplayCamera = Camera.main;
-            if (!gameplayCamera) { crosshair.Hide(); return false; }
+            if (!gameplayCamera)
+            {
+                crosshair.Hide();
+                return input.ActiveDeviceKind == InputDeviceKind.Gamepad;
+            }
             bool mouse = input.ActiveDeviceKind == InputDeviceKind.KeyboardMouse && Mouse.current != null;
             Vector2 point = mouse ? Mouse.current.position.ReadValue() : gameplayCamera.pixelRect.center;
             var target = crosshair.CurrentTarget;
@@ -316,22 +324,22 @@ namespace Arcatech.Managers
                 var owner = area.GetComponentInParent<BaseGameEntityComponent>();
                 crosshair.Present(CrosshairComponent.Mode.Finisher,gameplayCamera,point,mouse,
                     owner ? owner.transform : area.transform,
-                    owner && owner.EffectSpawn ? owner.EffectSpawn.position : hover.TooltipAnchor);
+                    owner && owner.EffectSpawn ? owner.EffectSpawn.position : hover.TooltipAnchor,
+                    InteractionBinding);
                 return true;
             }
-            if (mouse && hover != null && !finish)
+            if (hover != null && !finish)
             {
                 if (!ReferenceEquals(_promptSource,hover))
                 {
                     _promptSource = hover;
-                    _binding = InputPromptFormatter.GetPrompt(UIReferences.ActionPaths[UnitActionType.Use], null, "—");
                     string body = hover.TooltipBody?.Replace("{Interact}","").Trim();
                     _caption = string.IsNullOrEmpty(body) ? hover.TooltipTitle : body;
                     if (string.IsNullOrEmpty(_caption)) _caption = "Interact";
                 }
                 var subject = hover is Component component ? component.transform : null;
-                crosshair.Present(CrosshairComponent.Mode.Interaction, gameplayCamera, point, true,
-                    subject, hover.TooltipAnchor, _binding, _caption, hover as UnityEngine.Object);
+                crosshair.Present(CrosshairComponent.Mode.Interaction, gameplayCamera, point, mouse,
+                    subject, hover.TooltipAnchor, InteractionBinding, _caption, hover as UnityEngine.Object);
                 return true;
             }
             _promptSource = null;
@@ -347,7 +355,8 @@ namespace Arcatech.Managers
         {
             bool canFinish = _finisherTrigger && _finisherTrigger.CanShowTooltip;
             crosshair.Present(canFinish ? CrosshairComponent.Mode.Finisher : CrosshairComponent.Mode.Locked,
-                gameplayCamera, point, mouse, target.transform, target.EffectSpawn.position);
+                gameplayCamera, point, mouse, target.transform, target.EffectSpawn.position,
+                canFinish ? InteractionBinding : "");
         }
 
         #endregion
@@ -381,17 +390,24 @@ namespace Arcatech.Managers
         void ShowPauseMenu(PauseToggleEvent isPause)
         {
             _paused = isPause.Value;
+            var events = EventSystem.current;
             // dont pause the game here
             if (isPause.Value)
             {
                 pauseWindow.gameObject.SetActive(true);
                 pauseWindow.Show();
+                if (events && pauseResumeButton && pauseResumeButton.IsInteractable())
+                    events.SetSelectedGameObject(pauseResumeButton.gameObject);
                 fade.gameObject.SetActive(true);
                 fade.Show();
                 playerPanel.Hide();
             }
             else
             {
+                if (events && events.currentSelectedGameObject &&
+                    events.currentSelectedGameObject.transform.IsChildOf(pauseWindow.transform))
+                    events.SetSelectedGameObject(null);
+
                 playerPanel.gameObject.SetActive(true);
                 if (!_armorReaction) playerPanel.Show();
                 pauseWindow.Hide();

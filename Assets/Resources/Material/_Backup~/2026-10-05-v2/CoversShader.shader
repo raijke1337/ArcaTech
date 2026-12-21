@@ -152,7 +152,7 @@ Shader "ARCA/CoverToon"
                 half3 finalColor = ApplyArcaToonLightingEx(albedo, input.positionCS, input.positionWS,
                                                            normalWS, input.shadowCoord, tp);
 
-                // 4. Кошачье зрение: вдали от Теилс - дихромазия и темнота
+                // 4. Кошачье зрение: вдали от Тэйлы - дихромазия и темнота
                 float vis = ArcaVisionFactor(input.positionWS, input.positionCS);
                 finalColor = ArcaApplyCatVision(finalColor, vis);
 

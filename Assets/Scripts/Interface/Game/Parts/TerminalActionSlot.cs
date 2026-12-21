@@ -1,0 +1,146 @@
+using Arcatech.Managers;
+using Arcatech.Stats;
+using Arcatech.Units.Control;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace Arcatech.UI
+{
+    public sealed class TerminalActionSlot : MonoBehaviour
+    {
+        [SerializeField] private TerminalShellGraphic shell;
+        [SerializeField] private Image icon;
+        [SerializeField] private Graphic energyHatch;
+        [SerializeField] private ResourceBarGraphic cooldownArc;
+        [SerializeField] private ResourceBarGraphic charges;
+        [SerializeField] private Image keyPlate;
+        [SerializeField] private TextMeshProUGUI key;
+        [SerializeField] private InputPrompt prompt;
+        [SerializeField] private Shader bindingGlyphShader;
+        [Header("Hotkey plate")]
+        [SerializeField, Min(0f)] private float keyWidthPadding = 8f;
+        [SerializeField, Min(1f)] private float minimumKeyWidth = 32f;
+        [SerializeField, Min(0f)] private float keyRightPadding = 3f;
+
+        private readonly ArcatechPalette fallback = new();
+        private IUsable usable;
+        private EntityStatsComponent stats;
+        private UnitInputsComponent inputs;
+        private UnitActionType action;
+        private string actionPath;
+        private InputActionAsset actions;
+        private InputAction inputAction;
+        private string fittedKey;
+        private int displayedCapacity = -1;
+        private TMP_SpriteAsset neutralGlyphs;
+        private Material neutralGlyphMaterial;
+
+        internal void Bind(UnitActionType type, IUsable content, EntityStatsComponent ownerStats,
+            UnitInputsComponent ownerInputs)
+        {
+            action = type;
+            usable = content;
+            stats = ownerStats;
+            inputs = ownerInputs;
+            UIReferences.ActionPaths.TryGetValue(type, out actionPath);
+            actions = null;
+            inputAction = null;
+            icon.sprite = content.Description?.Picture;
+            icon.enabled = icon.sprite;
+            prompt.Bind(actionPath);
+            Refresh();
+        }
+
+        private void LateUpdate()
+        {
+            if (usable != null) Refresh();
+        }
+
+        private void OnDestroy()
+        {
+            if (neutralGlyphs) Destroy(neutralGlyphs);
+            if (neutralGlyphMaterial) Destroy(neutralGlyphMaterial);
+        }
+
+        private void ApplyGlyphTint()
+        {
+            if (!bindingGlyphShader || !key.spriteAsset) return;
+            if (!neutralGlyphs)
+            {
+                var source = key.spriteAsset;
+                neutralGlyphMaterial = new Material(bindingGlyphShader) { mainTexture = source.spriteSheet };
+                neutralGlyphs = Instantiate(source);
+                neutralGlyphs.material = neutralGlyphMaterial;
+            }
+            if (key.spriteAsset != neutralGlyphs) key.spriteAsset = neutralGlyphs;
+        }
+
+        private void Refresh()
+        {
+            var theme = UITheme.Default;
+            var palette = theme ? theme.Palette : fallback;
+            var gateway = PlayerInputGateway.Instance;
+            var liveActions = gateway ? gateway.Actions : null;
+            if (liveActions != actions)
+            {
+                actions = liveActions;
+                inputAction = actions && !string.IsNullOrEmpty(actionPath) ? actions.FindAction(actionPath) : null;
+            }
+
+            bool missingEnergy = false;
+            bool affordable = !stats || stats.CanApplyCost(usable.GetCost, out missingEnergy);
+            bool ready = affordable && inputAction is { enabled: true } && inputs &&
+                inputs.CanStartUsable(usable, action);
+            int capacity = Mathf.Max(0, usable.MaxCharges);
+            int count = Mathf.Clamp(usable.CurrentCharges, 0, capacity);
+            float duration = usable.Cooldown;
+            float remaining = usable.CurrentCooldown;
+            bool recovering = duration > 0f && remaining > 0f;
+            bool pulseLit = Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.3f;
+
+            ApplyGlyphTint();
+            key.color = ready ? palette.TextPrimary : palette.TextSecondary;
+            icon.color = ready ? Color.white : new Color(0.64f, 0.66f, 0.70f, 1f);
+            energyHatch.enabled = missingEnergy && icon.sprite;
+            energyHatch.color = palette.AlertRed;
+            shell.SetAccent(missingEnergy ? palette.AlertRed : ready ? palette.ArcaCyan : palette.Locked);
+            keyPlate.color = palette.BaseBackground;
+
+            if (fittedKey != key.text)
+            {
+                fittedKey = key.text;
+                float maxWidth = Mathf.Max(1f, ((RectTransform)transform).rect.width -
+                    keyPlate.rectTransform.anchoredPosition.x - keyRightPadding);
+                float width = Mathf.Clamp(key.GetPreferredValues(fittedKey, float.PositiveInfinity,
+                    key.rectTransform.rect.height).x + keyWidthPadding, Mathf.Min(minimumKeyWidth, maxWidth), maxWidth);
+                keyPlate.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            }
+
+            cooldownArc.enabled = recovering;
+            cooldownArc.color = missingEnergy ? palette.AlertRed : palette.ArcaCyan;
+            float progress = recovering ? 1f - Mathf.Clamp01(remaining / duration) : 0f;
+            cooldownArc.SetProgress(progress, progress);
+
+            charges.enabled = capacity > 0;
+            if (capacity <= 0) return;
+            // The common bar supports up to 64 visible segments. Map larger capacities to the
+            // display range so the next lit segment still blinks as a whole.
+            int segments = Mathf.Min(capacity, 64);
+            if (displayedCapacity != segments)
+            {
+                displayedCapacity = segments;
+                charges.Configure(ResourceBarGraphic.Shape.Segmented, segments);
+            }
+
+            int lit = (int)((long)count * segments / capacity);
+            if (recovering && lit < segments && pulseLit) lit++;
+            charges.color = missingEnergy
+                ? (pulseLit ? palette.AlertRed : palette.Locked)
+                : palette.ArcaCyan;
+            float fill = (float)lit / segments;
+            charges.SetProgress(fill, fill);
+        }
+    }
+}

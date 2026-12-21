@@ -5,6 +5,10 @@
         None,
         Head,
         Chest,
-        Bottom
+        Bottom,
+        Ear,
+        TailBase,
+        Thigh,
+        SuitConnector
     }
 }

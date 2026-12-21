@@ -8,6 +8,7 @@ namespace Arcatech.Lewding
     public class TouchZone : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler
     {
         [SerializeField] TouchZoneType place;
+        public TouchZoneType Place => place;
         public event UnityAction<TouchZoneType,Vector3> Touch = delegate { };
 
         public void OnPointerClick(PointerEventData eventData)

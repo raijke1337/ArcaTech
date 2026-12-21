@@ -263,7 +263,7 @@ namespace Arcatech.Units.Control
         public void OnInteract(InputAction.CallbackContext context)
         {
             TrackDevice(context, context.performed);
-            if (context.performed)
+            if (context.performed && !Arcatech.UI.EquipmentNotificationWindow.ConsumeInteraction() && !GameTextWindowComponent.ConsumeConsoleInput())
                 InteractPressed.Invoke();
         }
 

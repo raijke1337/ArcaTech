@@ -32,6 +32,8 @@ namespace Arcatech.Interactions
         private InteractionAnimationProfileSO appliedProfile;
         private InteractionAnimationsSwitcherComponent enteredSwitcher;
         private InteractionState? enteredState;
+        private AnimationClip previousFace;
+        private int faceVersion;
         public InteractionState? AnimationState => enteredState;
 
         public void Attach(IStateAugmentorReceiver machine)
@@ -57,6 +59,7 @@ namespace Arcatech.Interactions
         
         public void Detach(IStateAugmentorReceiver machine)
         {
+            RestoreFace();
             foreach (var pair in stateTransitions)
             {
                 machine.RemoveTransition(pair.Value);
@@ -75,6 +78,7 @@ namespace Arcatech.Interactions
                 var target = _active ?? _target;
                 enteredSwitcher = target != null ? target.AnimationSwitcher : null;
                 enteredState = pair.Key;
+                if (pair.Key == InteractionState.Idle) ApplyFace(appliedProfile, pair.Key);
                 // Длительное действие (например, мини-игра) может оставаться в этой
                 // фазе после мгновенного выхода из её анимационного состояния.
                 if (state.SkipAnimation) pair.Value.IsEnabled = false;
@@ -86,6 +90,7 @@ namespace Arcatech.Interactions
         {
             if (!enteredState.HasValue) return;
             var exited = enteredState.Value;
+            if (exited == InteractionState.Idle || State == InteractionState.Idle) RestoreFace();
             var switcher = enteredSwitcher;
             enteredSwitcher = null;
             enteredState = null;
@@ -96,10 +101,35 @@ namespace Arcatech.Interactions
         internal void BeginInteraction(InteractableComponent target)
         {
             if (_active == target) return;
+            RestoreFace();
             _active = target;
             activeProfile = ProfileOf(target);
             RefreshAnimationProfile();
+            // PrepareCommand can select Starting before the interaction is accepted.
+            if (State == InteractionState.Starting) ApplyFace(activeProfile, State);
         }
+
+        private void ApplyFace(InteractionAnimationProfileSO profile, InteractionState phase)
+        {
+            var result = profile ? profile.GetFace(phase) : null;
+            if (!result || !entity || !entity.TryGetComponent(out FaceController face)) return;
+            var before = face.Background;
+            int version = face.BackgroundVersion;
+            if (!result.ApplyTo(face) || version == face.BackgroundVersion) return;
+            if (!previousFace || faceVersion != version) previousFace = before;
+            faceVersion = face.BackgroundVersion;
+        }
+
+        private void RestoreFace()
+        {
+            // A newer background from another system takes precedence.
+            if (previousFace && entity && entity.TryGetComponent(out FaceController face)
+                && face.BackgroundVersion == faceVersion)
+                face.SetBase(previousFace);
+            previousFace = null;
+        }
+
+        private void OnDisable() => RestoreFace();
 
         private static InteractionAnimationProfileSO ProfileOf(InteractableComponent target)
         {
@@ -118,6 +148,13 @@ namespace Arcatech.Interactions
         {
             if (stateTransitions.Count == 0 || appliedProfile == profile) return;
             appliedProfile = profile;
+            // Nearby targets can change without leaving the shared Idle state.
+            if (enteredState == InteractionState.Idle && State == InteractionState.Idle && _active == null)
+            {
+                RestoreFace();
+                if (profile && !profile.SkipsAnimation(InteractionState.Idle))
+                    ApplyFace(profile, InteractionState.Idle);
+            }
             foreach (var pair in stateTransitions)
             {
                 bool skip = profile != null && profile.SkipsAnimation(pair.Key);
@@ -145,6 +182,8 @@ namespace Arcatech.Interactions
                 if (_state != InteractionState.Idle && stateTransitions.TryGetValue(_state, out var previous))
                     previous.IsEnabled = true;
                 _state = value;
+                // Logical phases also run with skipped clips or without an FSM transition.
+                if (value != InteractionState.Idle) ApplyFace(activeProfile, value);
                 if (entity.ShowingDebugs) Debug.Log($"[{entity.GetName}] Interaction State = {value}");
                 StateChanged?.Invoke(value);
             }
@@ -196,6 +235,8 @@ namespace Arcatech.Interactions
 
         private void FinishInteraction()
         {
+            if (enteredState is not (InteractionState.Success or InteractionState.Failure or InteractionState.Cancelled))
+                RestoreFace();
             _active = null;
             activeProfile = null;
             RefreshTarget(refreshProfile: true);

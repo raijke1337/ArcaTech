@@ -2,7 +2,7 @@ Shader "ARCA/WallFade"
 {
     // Стены уровня: triplanar-оверлей + общее ARCA-освещение.
     // Прозрачность: _FadeAmount (скрипт) / локальный градиент по X /
-    // вырез перед Теилс (CameraTransparencyCaster).
+    // вырез перед Тэйлой (CameraTransparencyCaster).
     // Предыдущие версии: _Backup~/
     Properties
     {
@@ -39,7 +39,7 @@ Shader "ARCA/WallFade"
         _FadeStartX ("Fade Start (Local X)", Float) = 0.0
         _FadeEndX ("Fade End (Local X)", Float) = -1.0
         [Toggle(_INVERTFADE_ON)] _InvertFade ("Invert Fade Direction", Float) = 0
-        [Toggle] _ArcaOccluder ("Вырезать перед Теилс", Float) = 1.0
+        [Toggle] _ArcaOccluder ("Вырезать перед Тэйлой", Float) = 1.0
     }
     SubShader
     {

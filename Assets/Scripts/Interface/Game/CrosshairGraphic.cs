@@ -76,7 +76,23 @@ namespace Arcatech.UI
                 Tri(p-up*7-right*5,p-up*7+right*5,p-up*14,arrow);
             }
             if (finish)
+            {
                 for(int i=1;i<=3;i++) Disc(Vector2.up*(s.radius.y+s.skullSize*.5f+3),s.skullSize*.5f+i*2,halo);
+                Rect plate = s.FinisherKeyPlate;
+                if (plate.width > 0f)
+                {
+                    Vector2 bottomLeft = plate.min;
+                    Vector2 topLeft = new(plate.xMin, plate.yMax);
+                    Vector2 topRight = plate.max;
+                    Vector2 bottomRight = new(plate.xMax, plate.yMin);
+                    Tri(bottomLeft, topLeft, topRight, s.ink);
+                    Tri(bottomLeft, topRight, bottomRight, s.ink);
+                    Line(bottomLeft, topLeft, 2, s.alert);
+                    Line(topLeft, topRight, 2, s.alert);
+                    Line(topRight, bottomRight, 2, s.alert);
+                    Line(bottomRight, bottomLeft, 2, s.alert);
+                }
+            }
             if (s.dot>0)
             {
                 Disc(Vector2.zero,(s.dotRadius+1)*s.dot,s.ink);

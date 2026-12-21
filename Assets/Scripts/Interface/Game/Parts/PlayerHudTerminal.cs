@@ -11,7 +11,78 @@ namespace Arcatech.UI
 {
     public sealed class PlayerHudTerminal : MonoBehaviour
     {
+        [System.Serializable]
+        private struct MeterLayout
+        {
+            public float top;
+            [Min(5f)] public float height;
+            [Range(1, 64)] public int segments;
+            [Min(1f)] public float labelSize;
+            [Min(1f)] public float digitSize;
+
+            public MeterLayout(float top, float height, int segments, float labelSize, float digitSize)
+            {
+                this.top = top;
+                this.height = height;
+                this.segments = segments;
+                this.labelSize = labelSize;
+                this.digitSize = digitSize;
+            }
+        }
+
+        [Header("Terminal frame")]
+        [SerializeField] private Vector2 terminalSize = new(488f, 184f);
+        [SerializeField, Min(0f)] private float frameCornerCut = 17f;
+        [SerializeField, Range(0f, 1f)] private float backdropOpacity = 0.775f;
+        [SerializeField] private Color displaySurface = new Color32(15, 20, 31, 255);
+        [SerializeField] private Color displayEdge = new Color32(61, 75, 96, 255);
+        [SerializeField] private Color unlitDigits = new Color32(47, 55, 69, 255);
+        [SerializeField, Min(0f)] private float displayBorder = 1f;
+        [SerializeField] private Rect dividerRect = new(12, 101, 464, 1);
+        [SerializeField] private Color dividerColor = new Color32(113, 135, 167, 110);
+
+        [Header("Portrait")]
+        [SerializeField, Min(12f)] private float portraitWidth = 184f;
+        [SerializeField, Min(0f)] private float portraitGap = 6f;
+        [SerializeField, Min(0f)] private float portraitInset = 6f;
+
+        [Header("Resource meters")]
+        [SerializeField] private MeterLayout healthLayout = new(12, 23, 20, 17, 23);
+        [SerializeField] private MeterLayout energyLayout = new(46, 23, 20, 17, 23);
+        [SerializeField] private MeterLayout heatLayout = new(81, 12, 32, 11, 12);
+        [SerializeField, Tooltip("X position and width")] private Vector2 meterLabel = new(100, 49);
+        [SerializeField, Tooltip("X position and width")] private Vector2 meterTrack = new(148, 266);
+        [SerializeField, Tooltip("X position and width")] private Vector2 meterDisplay = new(419, 57);
+        [SerializeField] private Vector2 meterFillInset = new(3, 2);
+
+        [Header("Armor")]
         [SerializeField] private StatBarContainerUIScript armorRingPrefab;
+        [SerializeField] private Sprite armorShieldIcon;
+        [SerializeField] private Rect armorBezelRect = new(13, 9, 76, 76);
+        [SerializeField] private Rect armorBackgroundRect = new(14, 10, 74, 74);
+        [SerializeField] private Rect armorRingRect = new(16, 12, 70, 70);
+        [SerializeField] private Rect armorIconRect = new(34, 28, 34, 34);
+        [SerializeField] private Rect armorLabelRect = new(9, 82, 84, 14);
+        [SerializeField, Min(1f)] private float armorLabelSize = 11f;
+
+        [Header("Ability slots")]
+        [SerializeField] private Rect firstActionSlot = new(14, 106, 73, 72);
+        [SerializeField, Min(0f)] private float actionSlotGap = 4f;
+        [SerializeField, Min(1f)] private float emptySlotLabelSize = 17f;
+
+        [Header("Overcharge")]
+        [SerializeField] private Rect scopeRect = new(328, 106, 148, 72);
+        [SerializeField] private Rect scopeWaveformRect = new(335, 131, 84, 35);
+        [SerializeField] private Rect scopeLabelRect = new(335, 113, 136, 16);
+        [SerializeField] private Rect scopeNumberRect = new(419, 132, 49, 33);
+        [SerializeField, Min(1f)] private float scopeLabelSize = 12f;
+        [SerializeField, Min(1f)] private float scopeNumberSize = 20f;
+
+        private float TerminalOffset => portraitWidth + portraitGap;
+        internal Vector2 TerminalSize => terminalSize;
+        internal Rect ActionSlotRect(int index) => new(firstActionSlot.x + index * (firstActionSlot.width + actionSlotGap),
+            firstActionSlot.y, firstActionSlot.width, firstActionSlot.height);
+        private readonly System.Collections.Generic.List<TextMeshProUGUI> digitGhosts = new();
 
         private UITheme theme;
         private readonly ArcatechPalette fallback = new();
@@ -19,8 +90,11 @@ namespace Arcatech.UI
         private StatBarContainerUIScript health, energy, heat, armor;
         private TextMeshProUGUI healthNumber, healthLabel, energyNumber, energyLabel, heatNumber, heatLabel, armorLabel, scopeLabel, scopeNumber;
         private Image armorIcon;
-        private TerminalShellGraphic surface;
+        private Graphic[] heatWidgets;
+        private TerminalShellGraphic surface, portraitSurface;
+        private PlayerHudPortrait portrait;
         private TerminalScopeGraphic scope;
+        private TextMeshProUGUI scopeGhost;
         private SuitDamageComponent suit;
         private WeaponHeatComponent weaponHeat;
         private TailsOverchargeModule overcharge;
@@ -47,58 +121,111 @@ namespace Arcatech.UI
                 if (child != actions.transform) child.gameObject.SetActive(false);
             if (TryGetComponent(out LayoutGroup oldLayout)) oldLayout.enabled = false;
 
-            surface = Widget<TerminalShellGraphic>("Terminal", 0, 0, 488, 184);
+            ((RectTransform)transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, TerminalOffset + terminalSize.x);
+            ((RectTransform)transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, terminalSize.y);
+            BuildPortrait();
+            surface = Widget<TerminalShellGraphic>("Terminal", 0, 0, terminalSize.x, terminalSize.y);
+            surface.SetCornerCut(frameCornerCut);
             surface.raycastTarget = false;
             surface.transform.SetAsFirstSibling();
-            Panel("Divider", 12, 101, 464, 1, new Color32(113, 135, 167, 110));
+            Panel("Divider", dividerRect, dividerColor);
 
-            health = Meter("HP", 12, 23, 20, out healthLabel, out healthNumber);
-            energy = Meter("EN", 46, 23, 20, out energyLabel, out energyNumber);
-            heat = Meter("HEAT", 81, 12, 32, out heatLabel, out heatNumber);
+            health = Meter("HP", healthLayout, out healthLabel, out healthNumber, out _);
+            energy = Meter("EN", energyLayout, out energyLabel, out energyNumber, out _);
+            heat = Meter("HEAT", heatLayout, out heatLabel, out heatNumber, out heatWidgets, showTrail: false);
             health.SetColors(new ColorSet { ThemeRole = UIColorRole.AlertRed, BaseColor = fallback.AlertRed });
             ApplyEnergyStyle();
-            heat.SetFillTime(0.08f);
 
             if (armorRingPrefab)
             {
+                var bezel = Widget<ResourceBarGraphic>("Armor bezel", armorBezelRect);
+                bezel.Configure(ResourceBarGraphic.Shape.Ring, 1, 1f);
+                bezel.color = displayEdge;
+                bezel.raycastTarget = false;
+                bezel.SetProgress(1f, 1f);
+                var backing = Widget<ResourceBarGraphic>("Armor background", armorBackgroundRect);
+                backing.Configure(ResourceBarGraphic.Shape.Ring, 1, 1f);
+                backing.color = displaySurface;
+                backing.raycastTarget = false;
+                backing.SetProgress(1f, 1f);
                 armor = Instantiate(armorRingPrefab, transform);
-                Place((RectTransform)armor.transform, 16, 12, 70, 70);
+                Place((RectTransform)armor.transform, TerminalOffset + armorRingRect.x, armorRingRect.y,
+                    armorRingRect.width, armorRingRect.height);
                 armor.SetMarker(0.5f);
             }
-            armorIcon = Panel("Suit icon", 34, 28, 34, 34, Color.white);
+            armorIcon = Panel("Shield icon", armorIconRect, Color.white);
+            armorIcon.sprite = armorShieldIcon;
             armorIcon.preserveAspect = true;
-            armorLabel = Label("Armor status", "ARM", 9, 82, 84, 14, 11, TextAlignmentOptions.Center);
+            armorLabel = Label("Armor status", "ARM", armorLabelRect, armorLabelSize, TextAlignmentOptions.Center);
             for (int i = 0; i < UIReferences.ShownUsableTypes.Count; i++)
             {
-                int x = 14 + i * 77;
-                Panel("Action slot", x, 111, 68, 64, new Color32(39, 48, 68, 220));
-                Label("Empty slot", "—", x, 131, 68, 22, 17, TextAlignmentOptions.Center);
+                Rect slot = ActionSlotRect(i);
+                FramedPanel("Action slot", slot);
+                Label("Empty slot", "—", slot, emptySlotLabelSize, TextAlignmentOptions.Center);
             }
-            actions.UseTerminalLayout();
+            actions.UseTerminalLayout(this);
+            Place((RectTransform)actions.transform, TerminalOffset, 0, terminalSize.x, terminalSize.y);
             actions.transform.SetAsLastSibling();
 
-            Panel("Oscilloscope", 328, 110, 148, 65, new Color32(11, 16, 27, 225));
-            scope = Widget<TerminalScopeGraphic>("Waveform", 335, 131, 84, 35);
+            FramedPanel("Oscilloscope", scopeRect);
+            scope = Widget<TerminalScopeGraphic>("Waveform", scopeWaveformRect);
             scope.raycastTarget = false;
-            scopeLabel = Label("Overcharge state", "OC", 335, 113, 136, 16, 12);
-            scopeNumber = Label("Overcharge value", "", 419, 132, 49, 33, 20, TextAlignmentOptions.Right);
+            scopeLabel = Label("Overcharge state", "OC", scopeLabelRect, scopeLabelSize);
+            scopeGhost = GhostDigits("Overcharge", scopeNumberRect, scopeNumberSize);
+            scopeNumber = Label("Overcharge value", "", scopeNumberRect, scopeNumberSize, TextAlignmentOptions.Right);
             effectsRow = new TerminalEffectsRow(surface.rectTransform);
             RefreshTheme();
             RenderArmor(0, 0);
             RenderHeat();
         }
 
-        private StatBarContainerUIScript Meter(string title, int y, int height, int segments,
-            out TextMeshProUGUI caption, out TextMeshProUGUI readout)
+        private void BuildPortrait()
         {
-            caption = Label(title + " label", title, 100, y, 49, height, height > 15 ? 17 : 11);
-            var fill = Widget<ResourceBarGraphic>(title + " fill", 151, y + 2, 260, height - 4);
+            portraitSurface = Widget<TerminalShellGraphic>("Portrait monitor", -TerminalOffset, 0, portraitWidth, terminalSize.y);
+            portraitSurface.SetCornerCut(frameCornerCut);
+            portraitSurface.raycastTarget = false;
+            var maskObject = new GameObject("Portrait screen", typeof(RectTransform), typeof(CanvasRenderer));
+            maskObject.layer = gameObject.layer;
+            var maskRect = (RectTransform)maskObject.transform;
+            maskRect.SetParent(portraitSurface.transform, false);
+            float screenWidth = Mathf.Max(1f, portraitWidth - 2f * portraitInset);
+            float screenHeight = Mathf.Max(1f, terminalSize.y - 2f * portraitInset);
+            Place(maskRect, portraitInset, portraitInset, screenWidth, screenHeight);
+            var maskGraphic = maskObject.AddComponent<TerminalShellGraphic>();
+            maskGraphic.SetCornerCut(frameCornerCut);
+            maskGraphic.raycastTarget = false;
+            maskGraphic.color = Color.white;
+            maskObject.AddComponent<Mask>().showMaskGraphic = false;
+            var imageObject = new GameObject("Live portrait", typeof(RectTransform), typeof(CanvasRenderer));
+            imageObject.layer = gameObject.layer;
+            var imageRect = (RectTransform)imageObject.transform;
+            imageRect.SetParent(maskRect, false);
+            Place(imageRect, 0, 0, screenWidth, screenHeight);
+            var image = imageObject.AddComponent<RawImage>();
+            image.raycastTarget = false;
+            image.enabled = false;
+            portrait = portraitSurface.gameObject.AddComponent<PlayerHudPortrait>();
+            portrait.Initialize(image);
+        }
+
+        private StatBarContainerUIScript Meter(string title, MeterLayout layout,
+            out TextMeshProUGUI caption, out TextMeshProUGUI readout, out Graphic[] widgets, bool showTrail = true)
+        {
+            float y = layout.top, height = layout.height;
+            caption = Label(title + " label", title, new Rect(meterLabel.x, y, meterLabel.y, height), layout.labelSize);
+            var track = FramedPanel(title + " track", new Rect(meterTrack.x, y, meterTrack.y, height));
+            var fill = Widget<ResourceBarGraphic>(title + " fill", meterTrack.x + meterFillInset.x, y + meterFillInset.y,
+                meterTrack.y - 2f * meterFillInset.x, height - 2f * meterFillInset.y);
             fill.raycastTarget = false;
-            fill.Configure(ResourceBarGraphic.Shape.Segmented, segments);
-            readout = Label(title + " value", "0", 417, y - 2, 55, height + 4, height > 15 ? 23 : 12,
+            fill.Configure(ResourceBarGraphic.Shape.Segmented, layout.segments);
+            var display = FramedPanel(title + " display", new Rect(meterDisplay.x, y - 1, meterDisplay.y, height + 2));
+            var digits = new Rect(meterDisplay.x + 2, y - 2, meterDisplay.y - 6, height + 4);
+            var ghost = GhostDigits(title, digits, layout.digitSize);
+            readout = Label(title + " value", "0", digits, layout.digitSize,
                 TextAlignmentOptions.Right);
             var meter = fill.gameObject.AddComponent<StatBarContainerUIScript>();
-            meter.ConfigureGraphic(fill, readout);
+            meter.ConfigureGraphic(fill, readout, showTrail: showTrail);
+            widgets = new Graphic[] { caption, track, fill, display, ghost, readout };
             return meter;
         }
 
@@ -118,12 +245,17 @@ namespace Arcatech.UI
         public void Bind(BaseGameEntityComponent player)
         {
             Unbind();
+            portrait?.Bind(player);
             suit = player.GetComponent<SuitDamageComponent>();
             weaponHeat = WeaponHeatComponent.Find(player.transform);
             overcharge = player.GetComponent<TailsOverchargeModule>();
             inputs = player.GetComponent<UnitInputsComponent>();
             effectsController = player.GetComponent<EntityEffectController>();
-            if (suit) suit.HealthChanged += RenderArmor;
+            if (suit)
+            {
+                suit.HealthChanged += RenderArmor;
+                suit.DamageTaken += OnArmorDamage;
+            }
             if (weaponHeat) weaponHeat.Changed += RenderHeat;
             if (overcharge)
             {
@@ -139,7 +271,12 @@ namespace Arcatech.UI
 
         private void Unbind()
         {
-            if (suit) suit.HealthChanged -= RenderArmor;
+            if (portrait) portrait.Bind(null);
+            if (suit)
+            {
+                suit.HealthChanged -= RenderArmor;
+                suit.DamageTaken -= OnArmorDamage;
+            }
             if (weaponHeat) weaponHeat.Changed -= RenderHeat;
             if (overcharge) overcharge.OnUIUpdate -= ReadOvercharge;
             if (inputs) inputs.EnergyRejected -= WarnEnergy;
@@ -148,6 +285,14 @@ namespace Arcatech.UI
             overcharge = null;
             inputs = null;
             effectsController = null;
+        }
+
+        private void OnArmorDamage(int damage, int max) => ShowPortraitDamage(damage, max);
+
+        public void ShowPortraitDamage(float damage, float max)
+        {
+            if (portrait && damage > 0f && max > 0f)
+                portrait.TriggerInterference(damage / max);
         }
 
         public void SetResource(ResourceStatType stat, float current, float max, float delta)
@@ -167,7 +312,7 @@ namespace Arcatech.UI
                 ApplyEnergyStyle();
             }
             energy.UpdateValue(current, max, delta);
-            if (!available) energyNumber.text = "—";
+            if (!available) energyNumber.text = string.Empty;
             if (delta < 0f) pulseUntil = Time.time + 0.3f;
         }
 
@@ -191,8 +336,7 @@ namespace Arcatech.UI
                 max == lastArmorMax ? normalized - lastArmor : 0);
             lastArmor = normalized;
             lastArmorMax = max;
-            armorIcon.sprite = equipped ? suit.SuitIcon : null;
-            armorIcon.enabled = armorIcon.sprite != null;
+            armorIcon.enabled = equipped && armorIcon.sprite;
             armorIcon.color = destroyed ? new Color(1f, 0.35f, 0.45f, 0.55f) : Color.white;
             armorLabel.text = destroyed ? "ARM / BROKEN" : damaged ? "ARM / DMG" : equipped ? "ARM" : "ARM / —";
             armorLabel.color = damaged || destroyed ? Palette.AlertRed : Palette.TextSecondary;
@@ -203,6 +347,8 @@ namespace Arcatech.UI
             var weapon = weaponHeat ? weaponHeat.Active : null;
             float max = weapon != null ? weapon.maxHeat : 0f;
             bool available = max > 0f;
+            foreach (var widget in heatWidgets)
+                widget.enabled = available;
             bool locked = available && weaponHeat.IsOverheated;
             float current = weapon != null ? weaponHeat.Heat : 0f;
             heatStyle.ThemeRole = !available ? UIColorRole.TextSecondary : locked ? UIColorRole.AlertRed : UIColorRole.CrystalAmber;
@@ -212,7 +358,11 @@ namespace Arcatech.UI
             heat.UpdateValue(current, max, max == lastHeatMax ? current - lastHeat : 0f);
             heatLabel.text = locked ? "LOCK" : "HEAT";
             heatLabel.color = !available ? Palette.TextSecondary : locked ? Palette.AlertRed : Palette.CrystalAmber;
-            heatNumber.text = max > 0f ? $"{Mathf.RoundToInt(100f * current / max)}%" : "—";
+            int percent = available ? Mathf.RoundToInt(100f * current / max) : 0;
+            if (percent > 0)
+                heatNumber.SetText("{0:0}", percent);
+            else
+                heatNumber.text = string.Empty;
             heatNumber.color = heatLabel.color;
             lastHeat = current;
             lastHeatMax = max;
@@ -233,7 +383,7 @@ namespace Arcatech.UI
             energyStyle.BaseColor = hasEnergy ? fallback.ArcaCyan : fallback.TextSecondary;
             energy.SetColors(energyStyle);
             energyLabel.color = hasEnergy ? Palette.ArcaCyan : Palette.TextSecondary;
-            if (!hasEnergy) energyNumber.text = "—";
+            if (!hasEnergy) energyNumber.text = string.Empty;
             ColorEnergyNumber();
         }
 
@@ -254,6 +404,7 @@ namespace Arcatech.UI
             {
                 scopeLabel.text = "OC / —";
                 scopeNumber.text = "";
+                scopeGhost.text = "888";
                 return;
             }
 
@@ -278,11 +429,20 @@ namespace Arcatech.UI
                 _ => "OC / SEC"
             };
             if (active)
+            {
+                scopeGhost.text = "88.8";
                 scopeNumber.SetText("{0:1}", overcharge.ActiveSecondsRemaining);
+            }
             else if (snapshot.CurrentState == OverchargeModuleState.Idle)
-                scopeNumber.text = "—";
+            {
+                scopeGhost.text = "888";
+                scopeNumber.text = string.Empty;
+            }
             else
+            {
+                scopeGhost.text = "888%";
                 scopeNumber.SetText("{0:0}%", snapshot.CurrentState == OverchargeModuleState.InSpendWindow ? progress * 100f : 100f);
+            }
             scopeNumber.color = scopeLabel.color = scope.color = active ? Palette.ResonanceMagenta : Palette.ArcaCyan;
             scope.SetSignal(Time.time * 9f, strength);
         }
@@ -291,17 +451,20 @@ namespace Arcatech.UI
         {
             if (!built || !surface) return;
             Color backdrop = Palette.PanelSurface;
-            backdrop.a *= theme ? theme.BackdropOpacity * 0.775f : 0.62f;
+            backdrop.a *= (theme ? theme.BackdropOpacity : 0.8f) * backdropOpacity;
             surface.color = backdrop;
             surface.SetAccent(Palette.TechnoBlue);
+            portraitSurface.color = Palette.PanelSurface;
+            portraitSurface.SetAccent(Palette.TechnoBlue);
             foreach (var label in GetComponentsInChildren<TextMeshProUGUI>(true))
             {
                 if (label.transform.parent != transform) continue;
-                bool numeric = label == healthNumber || label == energyNumber || label == scopeNumber;
+                bool ghost = digitGhosts.Contains(label);
+                bool numeric = ghost || label == healthNumber || label == energyNumber || label == heatNumber || label == scopeNumber;
                 var role = numeric ? UIFontRole.Digits : label == scopeLabel ? UIFontRole.Heading : UIFontRole.Body;
                 TMP_FontAsset font = theme ? theme.GetFont(role) : null;
                 if (font) label.font = font;
-                label.color = numeric ? Palette.TextPrimary : Palette.TextSecondary;
+                label.color = ghost ? unlitDigits : numeric ? Palette.TextPrimary : Palette.TextSecondary;
             }
             ColorHealth();
             ApplyEnergyStyle();
@@ -318,20 +481,36 @@ namespace Arcatech.UI
             if (showingEffects == visible) return;
             showingEffects = visible;
             surface.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-                184f + (visible ? TerminalEffectsRow.Height : 0f));
+                terminalSize.y + (visible ? TerminalEffectsRow.Height : 0f));
         }
-        private Image Panel(string title, float x, float y, float width, float height, Color tint)
+        private Image Panel(string title, Rect layout, Color tint)
         {
-            var panel = Widget<Image>(title, x, y, width, height);
+            var panel = Widget<Image>(title, layout);
             panel.color = tint;
             panel.raycastTarget = false;
             return panel;
         }
 
-        private TextMeshProUGUI Label(string title, string text, float x, float y, float width, float height, float size,
+        private Image FramedPanel(string title, Rect layout)
+        {
+            var panel = Panel(title, layout, displaySurface);
+            var outline = panel.gameObject.AddComponent<Outline>();
+            outline.effectColor = displayEdge;
+            outline.effectDistance = Vector2.one * displayBorder;
+            return panel;
+        }
+
+        private TextMeshProUGUI GhostDigits(string title, Rect layout, float size)
+        {
+            var ghost = Label(title + " unlit digits", "888", layout, size, TextAlignmentOptions.Right);
+            digitGhosts.Add(ghost);
+            return ghost;
+        }
+
+        private TextMeshProUGUI Label(string title, string text, Rect layout, float size,
             TextAlignmentOptions alignment = TextAlignmentOptions.Left)
         {
-            var label = Widget<TextMeshProUGUI>(title, x, y, width, height);
+            var label = Widget<TextMeshProUGUI>(title, layout);
             label.text = text;
             label.alignment = alignment;
             label.fontSize = size;
@@ -340,13 +519,16 @@ namespace Arcatech.UI
             return label;
         }
 
+        private T Widget<T>(string title, Rect layout) where T : Graphic =>
+            Widget<T>(title, layout.x, layout.y, layout.width, layout.height);
+
         private T Widget<T>(string title, float x, float y, float width, float height) where T : Graphic
         {
             var widget = new GameObject(title, typeof(RectTransform), typeof(CanvasRenderer));
             widget.layer = gameObject.layer;
             var rect = (RectTransform)widget.transform;
             rect.SetParent(transform, false);
-            Place(rect, x, y, width, height);
+            Place(rect, x + TerminalOffset, y, width, height);
             return widget.AddComponent<T>();
         }
 

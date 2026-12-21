@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Arcatech.Actions;
+using Arcatech.Items;
 using Arcatech.Units;
 using Arcatech.Usables.Effects;
 using KBCore.Refs;
@@ -19,8 +20,8 @@ namespace Arcatech.Stats
     {
         private static readonly int DamageDirectionHash = Animator.StringToHash("DamageDirection");
         private static readonly int DamageMagnitudeHash = Animator.StringToHash("DamageMagnitude");
-        private const float MediumDamageFraction = 0.1f;
-        private const float HeavyDamageFraction = 0.25f;
+        private const float MediumDamageFraction = 0.2f;
+        private const float HeavyDamageFraction = 0.4f;
         
         [SerializeField, Self]
         private EntityStatsComponent stats;
@@ -156,6 +157,10 @@ namespace Arcatech.Stats
                 changeType == EntityStatsComponent.ExpendType.ActionResult &&
                 source != stateMachine.GetMainEntity)
             {
+                // Repeated hits still cost HP, but must not replace the fall or its recovery.
+                if (TryGetComponent<SuitDamageComponent>(out var suit) && suit.IsArmorReactionActive)
+                    return;
+
                 if (setDamageAnimationParameters)
                 {
                     // Keep the active reaction's blend values until the next interrupt starts.

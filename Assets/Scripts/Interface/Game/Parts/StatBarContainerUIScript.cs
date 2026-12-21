@@ -57,13 +57,15 @@ namespace Arcatech.UI
             if (graphic) _baseFillColor = graphic.color;
         }
 
-        public void ConfigureGraphic(ResourceBarGraphic view, TextMeshProUGUI digits, float critical = 0f)
+        public void ConfigureGraphic(ResourceBarGraphic view, TextMeshProUGUI digits, float critical = 0f,
+            bool showTrail = true)
         {
             graphic = view;
             segmentsRoot = view.rectTransform;
             valueText = digits;
             criticalThreshold = critical;
             _baseFillColor = view.color;
+            if (!showTrail) trailTime = 0f;
         }
 
         #region Setup
@@ -235,15 +237,18 @@ namespace Arcatech.UI
             _trailTween?.Kill();
             _hpTween = _trailTween = null;
             _trail = graphic && decreasing ? Mathf.Max(_trail, _displayed) : _target;
-            if (_fillTime > 0f)
+            // A segmented scale shows the current value immediately. Tweening the fill
+            // would create a blinking segment even when the new value is a whole segment.
+            float fillTime = graphic && !graphic.IsSegmented ? _fillTime : 0f;
+            if (fillTime > 0f)
                 _hpTween = DOTween.To(() => _displayed, value => { _displayed = value; DrawProgress(); },
-                    _target, _fillTime).SetEase(_ease);
+                    _target, fillTime).SetEase(_ease);
             else
                 _displayed = _target;
 
             if (_trail > _target && graphic && decreasing && trailTime > 0f)
                 _trailTween = DOTween.To(() => _trail, value => { _trail = value; DrawProgress(); },
-                    _target, trailTime).SetDelay(Mathf.Max(_fillTime, trailDelay)).SetEase(Ease.OutQuad);
+                    _target, trailTime).SetDelay(Mathf.Max(fillTime, trailDelay)).SetEase(Ease.OutQuad);
             else
                 _trail = 0f;
             DrawProgress();
@@ -258,14 +263,14 @@ namespace Arcatech.UI
                 return;
             }
 
-            float units = _displayed * _maximum / HpPerSegment;
+            float units = ResourceBarGraphic.SnapSegmentUnits(_displayed * _maximum / HpPerSegment);
             for (int i = 0; i < _segments.Count; i++)
             {
                 float part = units - i;
                 if (part >= 1f)
                     _segments[i].SetFull();
                 else if (part > 0f)
-                    _segments[i].SetPartialAndBlink(part, _blinkDuration);
+                    _segments[i].SetBlinking(_blinkDuration);
                 else
                     _segments[i].SetEmpty();
             }

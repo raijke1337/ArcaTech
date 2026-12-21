@@ -421,6 +421,30 @@ namespace Arcatech.Units
             if (transition == null) return;
             _addedTransitions.Remove(transition);
         }
+
+        internal bool CanStartUsableTransition(StateTransition transition, UnitCommand command)
+        {
+            if (Paused || _killed || context == null || context.StunnedState || _currentState == null ||
+                transition == null || !_addedTransitions.Contains(transition) ||
+                transition.NextState.StateName == _currentState.StateName)
+                return false;
+
+            var previous = context.PendingCommand;
+            context.SetCommand(command);
+            try
+            {
+                return CanTakeTransition(transition, _currentState.CanExitState(context));
+            }
+            finally
+            {
+                context.SetCommand(previous);
+            }
+        }
+
+        private bool CanTakeTransition(StateTransition transition, bool canExit) =>
+            transition.CanTransition(context) &&
+            (canExit || transition.CanOverrideMinimumStateTime) &&
+            _currentState.TransitionMinTimeInStateSatisfied(animator, transition.ExitNormalizedTime);
         
 
         // ---------------------------------------------------------------------
@@ -436,9 +460,7 @@ namespace Arcatech.Units
             foreach (var t in _currentState.Transitions ?? Array.Empty<StateTransition>())
             {
                 if (t == null || t.NextState == null) continue;
-                if (!t.CanTransition(context)) continue;
-                if (!canExit && !t.CanOverrideMinimumStateTime) continue;
-                if (!_currentState.TransitionMinTimeInStateSatisfied(animator, t.ExitNormalizedTime)) continue;
+                if (!CanTakeTransition(t, canExit)) continue;
                 _candidates.Add((t, true));
             }
 
@@ -447,9 +469,7 @@ namespace Arcatech.Units
                 if (g == null || g.NextState == null) continue;
                 // Skip transitions that lead into the state we're already in.
                 if (g.NextState.StateName == _currentState.StateName) continue;
-                if (!g.CanTransition(context)) continue;
-                if (!canExit && !g.CanOverrideMinimumStateTime) continue;
-                if (!_currentState.TransitionMinTimeInStateSatisfied(animator, g.ExitNormalizedTime)) continue;
+                if (!CanTakeTransition(g, canExit)) continue;
                 _candidates.Add((g, false));
             }
 #if UNITY_EDITOR

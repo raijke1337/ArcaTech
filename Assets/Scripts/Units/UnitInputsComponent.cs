@@ -30,6 +30,19 @@ namespace Arcatech
 
         public bool Paused { get; set; }
 
+        internal bool CanStartUsable(IUsable usable, UnitActionType action)
+        {
+            if (!isActiveAndEnabled || Paused || _killed || !usable.UsableIsReady())
+                return false;
+
+            bool dodge = action == UnitActionType.DodgeSkill;
+            if (dodge && InputMovement.sqrMagnitude < 0.01f)
+                return false;
+
+            return stateMachine.CanStartUsableTransition(
+                usable.GetActivationTransition, new UnitCommand(action, dodge ? InputMovement : default));
+        }
+
         public bool RequestCombatAction(UnitActionType type)
         {
             return RequestCombatAction(new UnitCommand(type));

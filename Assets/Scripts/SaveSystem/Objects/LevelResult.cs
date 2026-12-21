@@ -16,6 +16,12 @@ namespace Arcatech.SaveSystem
     [Serializable]
     public struct LevelResult
     {
+        public const int MaxMissionStars = 3;
+
+        /// <summary>Null у уровней с буквенным рейтингом.</summary>
+        public int? missionStars;
+        public LevelMissionSO[] completedMissions;
+
         public LevelGrade grade;
         public float score;
         public float livesShare;
@@ -36,6 +42,8 @@ namespace Arcatech.SaveSystem
         public bool isNewBest;
 
         public override string ToString() =>
-            $"{grade} (score {score:P0}: lives {livesShare:P0}, kills {killsShare:P0}, items {itemsShare:P0})";
+            missionStars is int stars
+                ? $"{stars}/{MaxMissionStars} stars ({completedMissions.Length} missions)"
+                : $"{grade} (score {score:P0}: lives {livesShare:P0}, kills {killsShare:P0}, items {itemsShare:P0})";
     }
 }

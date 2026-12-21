@@ -34,7 +34,7 @@ namespace Arcatech.Usables
 
         public override void Tick(float delta)
         {
-            base.Tick(delta); // Вызываем базовый тик, если там есть глобальная логика
+            float next = float.PositiveInfinity;
 
             // Обновляем внутренние таймеры
             for (int i = 0; i < MaxCharges; i++)
@@ -42,6 +42,8 @@ namespace Arcatech.Usables
                 if (_cooldowns[i] > 0f)
                 {
                     _cooldowns[i] -= delta;
+                    if (_cooldowns[i] > 0f)
+                        next = Mathf.Min(next, _cooldowns[i]);
                 }
             }
 
@@ -57,6 +59,7 @@ namespace Arcatech.Usables
             }
 
             // Обновляем свойство только если значение изменилось (оптимизация)
+            CurrentCooldown = float.IsPositiveInfinity(next) ? 0f : next;
             if (CurrentCharges != freeSlotsCount)
             {
                 CurrentCharges = freeSlotsCount;
@@ -71,8 +74,6 @@ namespace Arcatech.Usables
 
         public override void OnChangeUsableState(StateMachineNotifyType notifyType)
         {
-            base.OnChangeUsableState(notifyType);
-
             switch (notifyType)
             {
                 case StateMachineNotifyType.Use:
@@ -92,6 +93,8 @@ namespace Arcatech.Usables
                     if (readyIndex != -1)
                     {
                         _cooldowns[readyIndex] = Cooldown;
+                        if (CurrentCooldown <= 0f)
+                            CurrentCooldown = Cooldown;
 
                         // Важно: здесь мы декрементируем CurrentCharges. 
                         // Но так как UI читает его напрямую, а не через метод ReadyCheck,

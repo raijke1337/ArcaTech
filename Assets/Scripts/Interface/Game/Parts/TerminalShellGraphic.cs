@@ -5,13 +5,21 @@ namespace Arcatech.UI
 {
     public sealed class TerminalShellGraphic : MaskableGraphic
     {
+        [SerializeField, Min(0f)] private float cornerCut = 17f;
         private Color accent;
         private readonly Vector2[] outline = new Vector2[6];
 
         private TerminalShellGraphic() => useLegacyMeshGeneration = false;
 
+        public void SetCornerCut(float size)
+        {
+            cornerCut = Mathf.Max(0f, size);
+            SetVerticesDirty();
+        }
+
         public void SetAccent(Color tint)
         {
+            if (accent == tint) return;
             accent = tint;
             SetVerticesDirty();
         }
@@ -20,7 +28,7 @@ namespace Arcatech.UI
         {
             mesh.Clear();
             Rect r = GetPixelAdjustedRect();
-            float cut = Mathf.Min(17f, Mathf.Min(r.width, r.height) * 0.5f);
+            float cut = Mathf.Min(cornerCut, Mathf.Min(r.width, r.height) * 0.5f);
             outline[0] = new Vector2(r.xMin, r.yMin);
             outline[1] = new Vector2(r.xMin, r.yMax - cut);
             outline[2] = new Vector2(r.xMin + cut, r.yMax);
@@ -40,7 +48,8 @@ namespace Arcatech.UI
                 Vector2 b = outline[(i + 1) % outline.Length];
                 bool chamfer = i == 1 || i == 4;
                 Vector2 delta = b - a;
-                Vector2 inward = new Vector2(delta.y, -delta.x).normalized * (chamfer ? 3f : 1f);
+                Vector2 inward = new Vector2(delta.y, -delta.x).normalized *
+                    (chamfer ? Mathf.Min(3f, cornerCut * 0.25f) : 1f);
                 int index = mesh.currentVertCount;
                 Color tint = chamfer ? accent : edge;
                 mesh.AddVert(a, tint, Vector2.zero);

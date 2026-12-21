@@ -86,10 +86,10 @@ namespace Arcatech.UI
                 {
                     Debug.LogWarning("Player has no inventory component");
                 }
+                _inputs = _player.GetComponent<UnitInputsComponent>();
                 SetupUsables();
                 SetupOvercharge();
                 
-                _inputs = _player.GetComponent<UnitInputsComponent>();
                 if (_inputs) _inputs.RegisterCommandHandler(this);
             }
             else
@@ -139,7 +139,7 @@ namespace Arcatech.UI
             if (terminal)
             {
                 usablesIcons.gameObject.SetActive(true);
-                usablesIcons.LoadIcons(_usablesCasterComponent ? _usablesCasterComponent.GetUsables : null);
+                usablesIcons.LoadIcons(_usablesCasterComponent ? _usablesCasterComponent.GetUsables : null, _st, _inputs);
                 return;
             }
     
@@ -195,8 +195,6 @@ namespace Arcatech.UI
             if (inventoryNotification && (not.ChangeType == InventoryChangeType.PickUp ||
                 not.ChangeType == InventoryChangeType.Use))
             {
-                inventoryNotification.gameObject.SetActive(true);
-                inventoryNotification.Animator.Show();
                 inventoryNotification.ShowText(not);
                 return;
             }
@@ -218,7 +216,8 @@ namespace Arcatech.UI
             if (terminal) terminal.SetResource(stat, statCurrent, statMax, statDelta);
             if (stat == ResourceStatType.Health && statDelta < 0)
             {
-               // GameInterfaceManager.Instance.GlitchInterface();
+                if (terminal && changeType == EntityStatsComponent.ExpendType.ActionResult)
+                    terminal.ShowPortraitDamage(-statDelta, statMax);
                 if (Mathf.Abs(statDelta) > bigDamageThreshold)
                 {
                     GlitchController.Instance?.TriggerGlitch(1f, -1f, playShake: isImmediate);

@@ -14,7 +14,8 @@ namespace Arcatech.Items
         /// <summary>Деталь - валюта Мастерской.</summary>
         Part,
         CostumeBlueprint,
-        GalleryBlueprint
+        GalleryBlueprint,
+        CrystalDust
     }
 
     [Serializable, CreateAssetMenu(fileName = "item_", menuName = "Items/Just Item")]

@@ -1,6 +1,12 @@
 ﻿using Arcatech.Managers;
+using System;
+using System.Globalization;
+using System.IO;
+using Arcatech.SaveSystem;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Arcatech.UI
@@ -9,16 +15,36 @@ namespace Arcatech.UI
     {
         [Tooltip("Кнопка «Продолжить» - показывается, только если есть сохранение")]
         [SerializeField] private GameObject continueButton;
+        [SerializeField] private Selectable newGameButton;
+        [SerializeField] private TMP_Text continueDetails;
         [Tooltip("Окно «Подтверждение перезаписи» для «Новой игры». Пусто - без подтверждения.")]
         [SerializeField] private GameObject overwriteConfirmWindow;
         [SerializeField] private Selectable overwriteCancel;
         [SerializeField] private Selectable overwriteAccept;
+        [SerializeField] private TMP_Text overwriteDetails;
         private GameObject previousSelection;
 
         private void Start()
         {
             if (continueButton != null) continueButton.SetActive(GameManager.Instance.HasSaveToContinue);
             if (overwriteConfirmWindow != null) overwriteConfirmWindow.SetActive(false);
+            if (continueDetails) continueDetails.text = GetResumeDetails(out _) ?? "Level select";
+        }
+
+        private void LateUpdate()
+        {
+            var events = EventSystem.current;
+            if (!events || events.currentSelectedGameObject) return;
+
+            Selectable initial = newGameButton;
+            if (overwriteConfirmWindow && overwriteConfirmWindow.activeInHierarchy)
+                initial = overwriteCancel;
+            else if (continueButton && continueButton.activeInHierarchy &&
+                     continueButton.TryGetComponent(out Selectable resume) && resume.IsInteractable())
+                initial = resume;
+
+            if (initial && initial.isActiveAndEnabled && initial.IsInteractable())
+                events.SetSelectedGameObject(initial.gameObject);
         }
 
         public void OnContinue()
@@ -53,6 +79,14 @@ namespace Arcatech.UI
         {
             var events = EventSystem.current;
             previousSelection = events ? events.currentSelectedGameObject : null;
+            if (overwriteDetails)
+            {
+                string location = GetResumeDetails(out string date);
+                const string warning = "Saved progress will be replaced.";
+                overwriteDetails.text = location == null ? warning : string.IsNullOrEmpty(date)
+                    ? $"{warning}\n{location}"
+                    : $"{warning}\n{location}  ·  {date}";
+            }
             overwriteConfirmWindow.SetActive(true);
             if (overwriteCancel && overwriteAccept)
             {
@@ -69,6 +103,24 @@ namespace Arcatech.UI
             if (EventSystem.current && previousSelection && previousSelection.activeInHierarchy)
                 EventSystem.current.SetSelectedGameObject(previousSelection);
             previousSelection = null;
+        }
+
+        private static string GetResumeDetails(out string date)
+        {
+            date = string.Empty;
+            if (!SaveManager.Instance.TryGetCheckpoint(out var save) || save.sceneBuildIndex < 0)
+                return null;
+
+            var level = DataManager.Instance.GetSceneContainer(save.sceneBuildIndex);
+            string title = level?.Description?.Title;
+            if (string.IsNullOrWhiteSpace(title))
+                title = Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(save.sceneBuildIndex));
+            if (string.IsNullOrWhiteSpace(title)) title = save.levelID;
+
+            if (DateTime.TryParse(save.timestamp, CultureInfo.InvariantCulture, DateTimeStyles.None, out var timestamp))
+                date = timestamp.ToString("g", CultureInfo.CurrentCulture);
+
+            return string.IsNullOrWhiteSpace(title) ? "Checkpoint" : $"{title}  ·  Checkpoint";
         }
 
         private static void LinkConfirmationButtons(Selectable from, Selectable to)

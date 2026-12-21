@@ -20,12 +20,12 @@ namespace Arcatech.Rendering
         public static readonly int AmbientEquator   = Shader.PropertyToID("_ArcaAmbientEquator");
         public static readonly int AmbientGround    = Shader.PropertyToID("_ArcaAmbientGround");
 
-        // Вырез перед Теилс
+        // Вырез перед Тэйлой
         public static readonly int CutoutRayOrigin  = Shader.PropertyToID("_ArcaCutoutRayOrigin");
         public static readonly int CutoutRayDir     = Shader.PropertyToID("_ArcaCutoutRayDir");
         public static readonly int CutoutParams     = Shader.PropertyToID("_ArcaCutoutParams");
 
-        // Фонарь Теилс
+        // Фонарь Тэйлы
         public static readonly int LanternPosition  = Shader.PropertyToID("_ArcaLanternPosition");
 
         // Материал

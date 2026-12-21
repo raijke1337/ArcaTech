@@ -1,8 +1,8 @@
 Shader "ARCA/CharacterToon"
 {
     // Персонажи и металлы: замена Toon Pro на общем ядре ARCA.
-    // По умолчанию не отбрасывает тень от фонаря Теилс (галка в Shadows):
-    // ни Теилс, ни враги не дают теней от лампы над героиней.
+    // По умолчанию не отбрасывает тень от фонаря Тэйлы (галка в Shadows):
+    // ни Тэйла, ни враги не дают теней от лампы над героиней.
     // Реагирует на свет так же, как окружение: Intensity point-света задаёт
     // размер пятна, а не яркость (больше никакого "светящегося" персонажа).
     //
@@ -71,7 +71,7 @@ Shader "ARCA/CharacterToon"
         [HideInInspector] _ArcaOccluder ("Occluder", Float) = 0.0
 
         [Header(Shadows)]
-        [Toggle] _ArcaNoLanternShadow ("Без тени от фонаря Теилс", Float) = 1.0
+        [Toggle] _ArcaNoLanternShadow ("Без тени от фонаря Тэйлы", Float) = 1.0
     }
     SubShader
     {
@@ -116,7 +116,7 @@ Shader "ARCA/CharacterToon"
             float  _ArcaNoLanternShadow;
         CBUFFER_END
 
-        // ShadowCaster умеет пропускать тень от фонаря Теилс (ArcaPasses.hlsl).
+        // ShadowCaster умеет пропускать тень от фонаря Тэйлы (ArcaPasses.hlsl).
         #define ARCA_LANTERN_SHADOW_SKIP 1
 
         #include "Common/ArcaGlobals.hlsl"

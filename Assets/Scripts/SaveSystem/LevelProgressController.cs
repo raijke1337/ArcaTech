@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Arcatech.Items;
 using Arcatech.Managers;
+using Arcatech.Scenes;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -34,6 +35,8 @@ namespace Arcatech.SaveSystem
                  "Выключите, чтобы в редакторе всегда начинать уровень с начала.")]
         [SerializeField] private bool resumeFromSavedCheckpoint = true;
 
+        [SerializeField] private LevelMissionSO[] missions = Array.Empty<LevelMissionSO>();
+
         [Header("Rating (доля от 0 до 1)")]
         [SerializeField, Range(0, 1)] private float gradeS = 0.9f;
         [SerializeField, Range(0, 1)] private float gradeA = 0.75f;
@@ -44,6 +47,7 @@ namespace Arcatech.SaveSystem
         [SerializeField, Range(0, 1)] private float endingProgressPerDeathExit = 0.01f;
 
         private string _currentLevelID;
+        private SceneContainer _sceneContainer;
         public string CurrentLevelId { get { EnsureInitialized(); return _currentLevelID; } }
 
         private LevelProgressData _currentProgress;
@@ -114,6 +118,7 @@ namespace Arcatech.SaveSystem
             // Контроллер может создаться и в меню (например, если кто-то спросил
             // стартовый инвентарь). Тогда он ничего не пишет на диск.
             var container = DataManager.Instance.GetSceneContainer(scene.buildIndex);
+            _sceneContainer = container;
             _isGameLevel = container != null
                 ? container.LevelType == LevelType.Game
                 : _player != null;
@@ -414,7 +419,7 @@ namespace Arcatech.SaveSystem
         // ---------------------------------------------------------------
 
         /// <summary>Уровень пройден: считает рейтинг, переносит находки в мета-прогресс,
-        /// открывает следующий уровень, стирает чекпоинт.</summary>
+        /// открывает указанные уровни, стирает чекпоинт.</summary>
         public LevelResult CompleteLevel()
         {
             EnsureInitialized();
@@ -425,7 +430,9 @@ namespace Arcatech.SaveSystem
             var meta = SaveManager.Instance.MetaProgress;
             result.isNewBest = !meta.TryGetLevelRecord(_currentLevelID, out var previous)
                                || !previous.isCompleted
-                               || result.score > previous.bestScore;
+                               || (result.missionStars is int stars
+                                   ? previous.bestMissionStars is not int bestStars || stars > bestStars
+                                   : result.score > previous.bestScore);
 
             MergeFindingsIntoMeta(meta);
             if (_player != null && _player.TryGetComponent<SuitDamageComponent>(out var suit)
@@ -435,7 +442,7 @@ namespace Arcatech.SaveSystem
                 meta.costumeHealthByID[suit.CostumeID] = suit.RecoveryHealth;
             }
             meta.GetOrCreateLevelRecord(_currentLevelID).RegisterCompletion(result);
-            UnlockNextLevel(meta);
+            UnlockCompletionLevels(meta);
             meta.endingSceneProgress = Mathf.Clamp01(meta.endingSceneProgress + endingProgressPerCompletion);
 
             SaveManager.Instance.SaveMetaProgress();
@@ -466,6 +473,18 @@ namespace Arcatech.SaveSystem
                 : result.score >= gradeA ? LevelGrade.A
                 : result.score >= gradeB ? LevelGrade.B
                 : LevelGrade.C;
+
+            var configuredMissions = _sceneContainer != null && _sceneContainer.OverrideMissions
+                ? _sceneContainer.Missions
+                : missions;
+            var availableMissions = (configuredMissions ?? Array.Empty<LevelMissionSO>())
+                .Where(mission => mission != null).Distinct().ToArray();
+            if (availableMissions.Length > 0)
+            {
+                result.completedMissions = availableMissions.Where(mission => mission.IsCompleted(result)).ToArray();
+                result.missionStars = Mathf.Min(LevelResult.MaxMissionStars, result.completedMissions.Length);
+            }
+
             return result;
         }
 
@@ -517,6 +536,9 @@ namespace Arcatech.SaveSystem
 
                 switch (config.Category)
                 {
+                    case ItemCategory.CrystalDust:
+                        meta.crystalDustCount += inventory.EntityItemsCount[i];
+                        break;
                     case ItemCategory.Part:
                         meta.partsCount += inventory.EntityItemsCount[i];
                         break;
@@ -531,11 +553,12 @@ namespace Arcatech.SaveSystem
             }
         }
 
-        private void UnlockNextLevel(MetaProgressData meta)
+        private void UnlockCompletionLevels(MetaProgressData meta)
         {
-            var container = DataManager.Instance.GetSceneContainer(SceneManager.GetActiveScene().buildIndex);
-            if (container == null || container.NextLevel == null) return;
-            meta.GetOrCreateLevelRecord(DataManager.GetLevelID(container.NextLevel)).isUnlocked = true;
+            if (_sceneContainer == null) return;
+
+            foreach (var level in _sceneContainer.GetNextLevels())
+                meta.GetOrCreateLevelRecord(DataManager.GetLevelID(level)).isUnlocked = true;
         }
 
         // ---------------------------------------------------------------

@@ -139,6 +139,7 @@ namespace Arcatech.UI
             Color frame = _style switch
             {
                 Style.Primary or Style.Danger => accent,
+                Style.Secondary => Color.Lerp(palette.PanelSurface, palette.TextSecondary, 0.46f),
                 Style.Tab when _activeTab => accent,
                 Style.Compact or Style.Icon => palette.Locked,
                 _ => palette.TechnoBlue
@@ -147,6 +148,7 @@ namespace Arcatech.UI
             {
                 Style.Primary => 0.20f,
                 Style.Danger => 0.16f,
+                Style.Secondary => 0.035f,
                 Style.Tab when _activeTab => 0.14f,
                 Style.Compact => 0.05f,
                 Style.Icon => 0f,

@@ -6,14 +6,14 @@ using UnityEngine;
 namespace Arcatech.Cameras
 {
     /// <summary>
-    /// Делает прозрачной геометрию, которая закрывает Теилс от камеры.
+    /// Делает прозрачной геометрию, которая закрывает Тэйлу от камеры.
     ///
     /// Режимы:
     ///  - Cutout (по умолчанию): шейдеры ARCA вырезают дизеринговую "дыру"
-    ///    вокруг Теилс во всём, что между ней и камерой и выше её колен.
+    ///    вокруг Тэйлы во всём, что между ней и камерой и выше её колен.
     ///    Пол и низ стен остаются, большие объекты не исчезают целиком.
     ///    Работает без MaterialPropertyBlock - SRP Batcher не ломается.
-    ///    Участвуют материалы с включённым "Вырезать перед Теилс".
+    ///    Участвуют материалы с включённым "Вырезать перед Тэйлой".
     ///  - WholeObject: старое поведение - объект, попавший в SphereCast,
     ///    растворяется целиком через _FadeAmount (MaterialPropertyBlock).
     ///    Подходит для колонн и мелких объектов; такие рендереры выпадают
@@ -27,7 +27,7 @@ namespace Arcatech.Cameras
         [Header("Settings")]
         public TransparencyMode mode = TransparencyMode.Cutout;
         public LayerMask wallMask;
-        [Tooltip("Радиус SphereCast от камеры к Теилс - определяет, перекрыта ли она.")]
+        [Tooltip("Радиус SphereCast от камеры к Тэйле - определяет, перекрыта ли она.")]
         public float sphereRadius = 0.45f;
         [Tooltip("Скорость появления/исчезновения (доля в секунду).")]
         public float fadeSpeed = 8f;
@@ -35,13 +35,13 @@ namespace Arcatech.Cameras
         public float targetFadeAmount = 0.85f;
 
         [Header("Cutout")]
-        [Tooltip("Радиус выреза вокруг луча камера -> Теилс (м).")]
+        [Tooltip("Радиус выреза вокруг луча камера -> Тэйла (м).")]
         [Min(0f)] public float cutoutRadius = 1.6f;
         [Tooltip("Мягкость края выреза (м), край сдизерен.")]
         [Min(0.01f)] public float cutoutSoftness = 0.5f;
-        [Tooltip("Ниже этой высоты над ступнями Теилс ничего не вырезается (пол, низ стен).")]
+        [Tooltip("Ниже этой высоты над ступнями Тэйлы ничего не вырезается (пол, низ стен).")]
         public float cutoutMinHeight = 0.4f;
-        [Tooltip("Насколько объект должен быть ближе к камере, чем Теилс, чтобы вырезаться (м).")]
+        [Tooltip("Насколько объект должен быть ближе к камере, чем Тэйлы, чтобы вырезаться (м).")]
         [Min(0f)] public float cutoutDepthMargin = 0.3f;
         [Tooltip("Вырез всегда включён, даже если SphereCast ничего не нашёл.")]
         public bool cutoutAlwaysOn = false;

@@ -19,13 +19,18 @@ namespace Arcatech.UI
         private float fill;
         private float trail;
         private float? marker;
+        private bool blinkLit;
+
+        public bool IsSegmented => shape == Shape.Segmented || shape == Shape.SegmentedRing;
+        private int SegmentCount => Mathf.Clamp(segmentCount, 1, 64);
 
         private ResourceBarGraphic() => useLegacyMeshGeneration = false;
 
-        public void Configure(Shape displayShape, int segments)
+        public void Configure(Shape displayShape, int segments, float? thickness = null)
         {
             shape = displayShape;
             segmentCount = segments;
+            if (thickness.HasValue) ringThickness = Mathf.Clamp01(thickness.Value);
             SetVerticesDirty();
         }
 
@@ -47,6 +52,17 @@ namespace Arcatech.UI
             SetVerticesDirty();
         }
 
+        private void Update()
+        {
+            if (!IsSegmented) return;
+            float units = SnapSegmentUnits(fill * SegmentCount);
+            if (units == Mathf.Floor(units)) return;
+            bool lit = Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.3f;
+            if (lit == blinkLit) return;
+            blinkLit = lit;
+            SetVerticesDirty();
+        }
+
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
@@ -54,20 +70,32 @@ namespace Arcatech.UI
             if (rect.width <= 0f || rect.height <= 0f) return;
 
             bool circular = shape == Shape.Ring || shape == Shape.SegmentedRing;
-            bool segmented = shape == Shape.Segmented || shape == Shape.SegmentedRing;
-            int count = segmented ? Mathf.Clamp(segmentCount, 1, 64) : 1;
+            bool segmented = IsSegmented;
+            int count = segmented ? SegmentCount : 1;
             float gap = segmented ? segmentGap / count : 0f;
             Color track = color;
             track.a *= trackAlpha;
             Color delayed = color;
             delayed.a *= trailAlpha;
+            float units = SnapSegmentUnits(fill * count);
+            int fullSegments = Mathf.FloorToInt(units);
+            bool hasPartialSegment = units > fullSegments;
+            int trailSegments = Mathf.FloorToInt(SnapSegmentUnits(trail * count));
 
             for (int i = 0; i < count; i++)
             {
                 float start = (float)i / count + gap * 0.5f;
                 float end = (float)(i + 1) / count - gap * 0.5f;
                 AddRange(mesh, rect, circular, start, end, track);
-                // A segment's full value maps to its painted width, excluding the gap.
+                if (segmented)
+                {
+                    if (i < fullSegments || (hasPartialSegment && i == fullSegments && blinkLit))
+                        AddRange(mesh, rect, circular, start, end, color);
+                    else if (i < trailSegments && (!hasPartialSegment || i != fullSegments))
+                        AddRange(mesh, rect, circular, start, end, delayed);
+                    continue;
+                }
+
                 float part = Mathf.Clamp01(fill * count - i);
                 float painted = Mathf.Lerp(start, end, part);
                 float delayedEnd = Mathf.Lerp(start, end, Mathf.Clamp01(trail * count - i));
@@ -82,6 +110,13 @@ namespace Arcatech.UI
                 float start = Mathf.Clamp(marker.Value - width * 0.5f, 0f, 1f - width);
                 AddRange(mesh, rect, circular, start, start + width, markerColor);
             }
+        }
+
+        internal static float SnapSegmentUnits(float units)
+        {
+            float nearest = Mathf.Round(units);
+            // Exact boundaries such as 0.7 × 20 can land either side of an integer.
+            return Mathf.Approximately(units, nearest) ? nearest : units;
         }
 
         private void AddRange(VertexHelper mesh, Rect rect, bool circular, float start, float end, Color32 tint)

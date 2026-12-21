@@ -9,22 +9,19 @@ namespace Arcatech.Items
         [SerializeField] private string blendShapeName = "BreastsPushed";
         [SerializeField, Range(0f, 100f)] private float blendShapeValue = 100f;
 
-        private struct SavedShape
+        [System.Serializable]
+        private struct ShapeSetting
         {
-            public int Index;
-            public float Weight;
+            public string Name;
+            [Range(0f, 100f)] public float Weight;
         }
 
-        private readonly Dictionary<SkinnedMeshRenderer, SavedShape> saved = new();
+        [SerializeField] private ShapeSetting[] additionalBlendShapes = System.Array.Empty<ShapeSetting>();
+
+        private readonly Dictionary<(SkinnedMeshRenderer Renderer, Mesh Mesh, int Index), float> saved = new();
 
         public void OnEquip()
         {
-            if (string.IsNullOrEmpty(blendShapeName))
-            {
-                Debug.LogWarning($"{nameof(EquipmentCostumeBoobsPusher)}: не задано имя blend shape", this);
-                return;
-            }
-
             var root = transform.parent;
             if (root == null)
             {
@@ -37,51 +34,41 @@ namespace Arcatech.Items
                 if (renderer == null || renderer.sharedMesh == null)
                     continue;
 
-                int index = renderer.sharedMesh.GetBlendShapeIndex(blendShapeName);
-                if (index < 0)
-                    continue; // у этого меша такого шейпа нет
-
-                // Сохраняем оригинал только один раз, повторный OnEquip его не затрёт
-                if (!saved.ContainsKey(renderer))
-                {
-                    saved[renderer] = new SavedShape
-                    {
-                        Index = index,
-                        Weight = renderer.GetBlendShapeWeight(index)
-                    };
-                }
-
-                renderer.SetBlendShapeWeight(index, blendShapeValue);
+                ApplyShape(renderer, blendShapeName, blendShapeValue);
+                foreach (var shape in additionalBlendShapes)
+                    ApplyShape(renderer, shape.Name, shape.Weight);
             }
+        }
+
+        private void ApplyShape(SkinnedMeshRenderer renderer, string shapeName, float weight)
+        {
+            if (string.IsNullOrWhiteSpace(shapeName))
+                return;
+
+            var mesh = renderer.sharedMesh;
+            int index = mesh.GetBlendShapeIndex(shapeName);
+            if (index < 0)
+                return;
+
+            var key = (renderer, mesh, index);
+            if (!saved.ContainsKey(key))
+                saved.Add(key, renderer.GetBlendShapeWeight(index));
+
+            renderer.SetBlendShapeWeight(index, weight);
         }
 
         public void OnRemove()
         {
             foreach (var pair in saved)
             {
-                var renderer = pair.Key;
-
-                // Unity-null: рендерер мог быть уничтожен
-                if (renderer == null || renderer.sharedMesh == null)
+                var (renderer, mesh, index) = pair.Key;
+                if (renderer == null || mesh == null || renderer.sharedMesh != mesh || index >= mesh.blendShapeCount)
                     continue;
 
-                // Защита на случай, если меш подменили и индекс больше не валиден
-                if (pair.Value.Index >= renderer.sharedMesh.blendShapeCount)
-                    continue;
-
-                renderer.SetBlendShapeWeight(pair.Value.Index, pair.Value.Weight);
+                renderer.SetBlendShapeWeight(index, pair.Value);
             }
 
             saved.Clear();
-        }
-
-        public void OnActivate()
-        {
-            
-        }
-
-        public void OnDeactivate()
-        {
         }
 
         private void OnDestroy()

@@ -125,6 +125,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.UI.PlayerBarUsablesIconsContainerManager
   iconPrefab: {fileID: 2227612161499422585, guid: 788f07dca5930df4ca0f6c0b8b4c4327,
     type: 3}
+  terminalSlotPrefab: {fileID: 2638242212780358606, guid: c505ace70c0888945b1f950e4b24fdd3,
+    type: 3}
   usablesParent: {fileID: 6629209111335091601}
   panelAnimator: {fileID: 1430284119022375682}
 --- !u!1 &2306597341236338005
@@ -536,22 +538,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &4767023010024765001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6214797687208268959}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c2bb580fbd71d2d1cd869c10b1c145ed, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  colorRole: 2
-  fontRole: 0
-  localAlpha: 1
-  backdrop: 1
 --- !u!224 &1784096437937020420
 RectTransform:
   m_ObjectHideFlags: 0
@@ -629,6 +615,22 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+--- !u!114 &4767023010024765001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6214797687208268959}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2bb580fbd71d2d1cd869c10b1c145ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  colorRole: 2
+  fontRole: 0
+  localAlpha: 1
+  backdrop: 1
 --- !u!1 &6849410689447386866
 GameObject:
   m_ObjectHideFlags: 0
@@ -970,9 +972,114 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5337a599fa4d42c0af78241c1af96f13, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
+  terminalSize: {x: 488, y: 184}
+  frameCornerCut: 17
+  backdropOpacity: 0.775
+  displaySurface: {r: 0.05882353, g: 0.07843137, b: 0.12156863, a: 1}
+  displayEdge: {r: 0.23921569, g: 0.29411765, b: 0.3764706, a: 1}
+  unlitDigits: {r: 0.18431373, g: 0.21568628, b: 0.27058825, a: 1}
+  displayBorder: 1
+  dividerRect:
+    serializedVersion: 2
+    x: 12
+    y: 101
+    width: 464
+    height: 1
+  dividerColor: {r: 0.44313726, g: 0.5294118, b: 0.654902, a: 0.43137255}
+  portraitWidth: 184
+  portraitGap: 6
+  portraitInset: 6
+  healthLayout:
+    top: 12
+    height: 23
+    segments: 20
+    labelSize: 17
+    digitSize: 23
+  energyLayout:
+    top: 46
+    height: 23
+    segments: 20
+    labelSize: 17
+    digitSize: 23
+  heatLayout:
+    top: 81
+    height: 12
+    segments: 32
+    labelSize: 11
+    digitSize: 12
+  meterLabel: {x: 100, y: 49}
+  meterTrack: {x: 148, y: 266}
+  meterDisplay: {x: 419, y: 57}
+  meterFillInset: {x: 3, y: 2}
   armorRingPrefab: {fileID: 674005, guid: 55cf7e41a86f421f90d4aec0a3b280a5, type: 3}
+  armorShieldIcon: {fileID: 21300000, guid: 739a324d822c7fe4aaf9cc2d68708ab1, type: 3}
+  armorBezelRect:
+    serializedVersion: 2
+    x: 13
+    y: 9
+    width: 76
+    height: 76
+  armorBackgroundRect:
+    serializedVersion: 2
+    x: 14
+    y: 10
+    width: 74
+    height: 74
+  armorRingRect:
+    serializedVersion: 2
+    x: 16
+    y: 12
+    width: 70
+    height: 70
+  armorIconRect:
+    serializedVersion: 2
+    x: 34
+    y: 28
+    width: 34
+    height: 34
+  armorLabelRect:
+    serializedVersion: 2
+    x: 9
+    y: 82
+    width: 84
+    height: 14
+  armorLabelSize: 11
+  firstActionSlot:
+    serializedVersion: 2
+    x: 14
+    y: 106
+    width: 73
+    height: 72
+  actionSlotGap: 4
+  emptySlotLabelSize: 17
+  scopeRect:
+    serializedVersion: 2
+    x: 328
+    y: 106
+    width: 148
+    height: 72
+  scopeWaveformRect:
+    serializedVersion: 2
+    x: 335
+    y: 131
+    width: 84
+    height: 35
+  scopeLabelRect:
+    serializedVersion: 2
+    x: 335
+    y: 113
+    width: 136
+    height: 16
+  scopeNumberRect:
+    serializedVersion: 2
+    x: 419
+    y: 132
+    width: 49
+    height: 33
+  scopeLabelSize: 12
+  scopeNumberSize: 20
 --- !u!114 &3146439540926325825
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1061,22 +1168,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &4767023010024765002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7888435254062061107}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c2bb580fbd71d2d1cd869c10b1c145ed, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  colorRole: 2
-  fontRole: 0
-  localAlpha: 1
-  backdrop: 1
 --- !u!224 &8738571281090417096
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1154,6 +1245,22 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+--- !u!114 &4767023010024765002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7888435254062061107}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2bb580fbd71d2d1cd869c10b1c145ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  colorRole: 2
+  fontRole: 0
+  localAlpha: 1
+  backdrop: 1
 --- !u!1 &8607980402744389839
 GameObject:
   m_ObjectHideFlags: 0

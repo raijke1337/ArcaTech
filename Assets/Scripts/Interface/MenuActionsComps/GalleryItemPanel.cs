@@ -36,6 +36,7 @@ namespace Arcatech.UI
 
         public GalleryEntry Entry { get; private set; }
         public bool IsCostume { get; private set; }
+        private GalleryEntryState currentState;
 
         public event Action<GalleryItemPanel> UnlockClicked;
         public event Action<GalleryItemPanel> ActionClicked;
@@ -43,7 +44,6 @@ namespace Arcatech.UI
         private void Awake()
         {
             lockedTint = GameInterfaceManager.Instance.ColorReference.Locked;
-            ;
             if (unlockButton != null) unlockButton.onClick.AddListener(OnUnlockButton);
             if (actionButton != null) actionButton.onClick.AddListener(OnActionButton);
         }
@@ -55,7 +55,11 @@ namespace Arcatech.UI
         }
 
         private void OnUnlockButton() => UnlockClicked?.Invoke(this);
-        private void OnActionButton() => ActionClicked?.Invoke(this);
+        private void OnActionButton()
+        {
+            if (currentState == GalleryEntryState.Found && !unlockButton) UnlockClicked?.Invoke(this);
+            else if (currentState == GalleryEntryState.Unlocked) ActionClicked?.Invoke(this);
+        }
 
         /// <summary>Привязывает панель к записи. Вызывается один раз при создании.</summary>
         public void Setup(GalleryEntry entry, bool isCostume)
@@ -65,11 +69,13 @@ namespace Arcatech.UI
         }
 
         /// <param name="state">Состояние чертежа.</param>
+        /// <param name="crystalDustCount">Available Crystal Dust.</param>
         /// <param name="partsCount">Сколько деталей у игрока (кнопка «Разблокировать» активна, если хватает).</param>
         /// <param name="isEquipped">Костюм уже надет (кнопка «Надето» неактивна).</param>
-        public void Refresh(GalleryEntryState state, int partsCount, bool isEquipped)
+        public void Refresh(GalleryEntryState state, int partsCount, int crystalDustCount, bool isEquipped)
         {
             if (Entry == null) return;
+            currentState = state;
 
             var description = Entry.ResolveDescription();
             var picture = description != null ? description.Picture : null;
@@ -78,23 +84,31 @@ namespace Arcatech.UI
             {
                 case GalleryEntryState.Hidden:
                     SetIcon(hiddenSprite, lockedTint);
-                    SetTitle(hiddenTitle);
+                    SetTitle(hiddenTitle + "\nUnknown blueprint");
                     SetVisible(unlockButton, false);
                     SetVisible(actionButton, false);
                     break;
 
                 case GalleryEntryState.Found:
                     SetIcon(picture, lockedTint);
-                    SetTitle(Entry.ResolveTitle());
+                    bool affordable = partsCount >= Entry.unlockCost && crystalDustCount >= Entry.crystalDustCost;
+                    SetTitle(Entry.ResolveTitle() + "\nBlueprint found\n" +
+                        ResourceLine("Parts", partsCount, Entry.unlockCost) + "\n" +
+                        ResourceLine("Crystal Dust", crystalDustCount, Entry.crystalDustCost));
                     SetVisible(unlockButton, true);
-                    if (unlockButton != null) unlockButton.interactable = partsCount >= Entry.unlockCost;
-                    if (unlockCostText != null) unlockCostText.text = Entry.unlockCost.ToString();
-                    SetVisible(actionButton, false);
+                    if (unlockButton) unlockButton.interactable = affordable;
+                    if (unlockCostText) unlockCostText.text = "Assemble";
+                    SetVisible(actionButton, unlockButton == null);
+                    if (!unlockButton && actionButton)
+                    {
+                        actionButton.interactable = affordable;
+                        if (actionLabel) actionLabel.text = "Assemble";
+                    }
                     break;
 
                 default: // Unlocked
                     SetIcon(picture, Color.white);
-                    SetTitle(Entry.ResolveTitle());
+                    SetTitle(Entry.ResolveTitle() + "\n" + (isEquipped ? "Equipped" : "Assembled"));
                     SetVisible(unlockButton, false);
                     SetVisible(actionButton, true);
                     if (actionButton != null) actionButton.interactable = !(IsCostume && isEquipped);
@@ -102,6 +116,12 @@ namespace Arcatech.UI
                         actionLabel.text = !IsCostume ? exploreLabel : isEquipped ? equippedLabel : equipLabel;
                     break;
             }
+        }
+
+        private static string ResourceLine(string label, int owned, int cost)
+        {
+            string line = $"{label}: {owned} / {cost}";
+            return owned >= cost ? line : $"<color=#FF897F>{line} (-{cost - owned})</color>";
         }
 
         private void SetIcon(Sprite sprite, Color tint)

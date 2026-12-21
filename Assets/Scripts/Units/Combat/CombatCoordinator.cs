@@ -6,7 +6,7 @@ using UnityEngine.AI;
 namespace Arcatech.Units.Combat
 {
     /// <summary>
-    /// Оркестратор боя вокруг одной цели (Теилс). Вешается на объект цели.
+    /// Оркестратор боя вокруг одной цели (Тэйла). Вешается на объект цели.
     ///
     /// 1. Токены атаки. Враг атакует, только когда держит токен. У категорий свои лимиты,
     ///    между выдачами пауза. Из заявок выигрывает враг с наибольшим счётом
@@ -73,7 +73,7 @@ namespace Arcatech.Units.Combat
         }
 
         [SerializeField] private Settings settings = new();
-        [SerializeField, Tooltip("Цель (Теилс). Если пусто, берётся BaseGameEntityComponent с этого объекта или родителя.")]
+        [SerializeField, Tooltip("Цель (Тэйла). Если пусто, берётся BaseGameEntityComponent с этого объекта или родителя.")]
         private BaseGameEntityComponent owner;
         [SerializeField] private bool drawGizmos = true;
 

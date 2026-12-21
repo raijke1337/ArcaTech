@@ -64,8 +64,16 @@ namespace Arcatech.UI
 
             if (gradeText != null)
             {
-                gradeText.text = result.grade.ToString();
-                gradeText.color = GradeColor(result.grade);
+                if (result.missionStars is int stars)
+                {
+                    gradeText.text = $"{stars}/{LevelResult.MaxMissionStars}";
+                    gradeText.color = stars == LevelResult.MaxMissionStars ? gradeS : gradeA;
+                }
+                else
+                {
+                    gradeText.text = result.grade.ToString();
+                    gradeText.color = GradeColor(result.grade);
+                }
             }
 
             SetText(killsText, $"{result.enemiesKilled}/{result.enemiesTotal}");

@@ -3,12 +3,12 @@ using UnityEngine;
 namespace Arcatech.Rendering
 {
     /// <summary>
-    /// "Кошачье зрение" Теилс: центр и радиус обзора для ARCA-шейдеров.
+    /// "Кошачье зрение" Тэйлы: центр и радиус обзора для ARCA-шейдеров.
     /// Стиль темноты (переход, оттенок, силуэты) задаётся профилем биома
     /// через <see cref="ArcaWorldLook"/>; без него используются значения
     /// по умолчанию.
     ///
-    /// Вешается на Теилс. Пока компонент выключен или его нет, мир виден целиком.
+    /// Вешается на Тэйлу. Пока компонент выключен или его нет, мир виден целиком.
     ///
     /// Файл можно перенести в Scripts/Rendering средствами Unity (вместе с .meta
     /// ссылки на сцене сохранятся).
@@ -23,8 +23,8 @@ namespace Arcatech.Rendering
         [Tooltip("Радиус полного зрения (м). Внутри мир в полном цвете.")]
         [SerializeField, Min(0f)] private float radius = 7f;
 
-        [Header("Свет Теилс (опционально)")]
-        [Tooltip("Point Light на Теилс. Его Range подстраивается под радиус зрения; " +
+        [Header("Свет Тэйлы (опционально)")]
+        [Tooltip("Point Light на Тэйле. Его Range подстраивается под радиус зрения; " +
                  "Intensity задаёт, насколько далеко внутри Range дотягивается пятно света.")]
         [SerializeField] private Light visionLight;
         [SerializeField, Min(0f)] private float lightRangeMultiplier = 1.2f;

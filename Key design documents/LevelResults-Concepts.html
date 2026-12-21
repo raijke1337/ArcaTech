@@ -1,0 +1,36 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ARCA · Сводка вылазки</title>
+<style>
+@font-face{font-family:T;src:url("../Assets/Resources/Fonts/TT Supermolot Neue Trial Medium.ttf")}@font-face{font-family:O;src:url("../Assets/Resources/Fonts/Orbitron-Bold.ttf")}@font-face{font-family:S;src:url("../Assets/Resources/Fonts/Segment7-4Gml.otf")}
+*{box-sizing:border-box}body{margin:0;background:#10131d;color:#eaf4ff;font:16px T,Arial}main{width:min(100%,320px);margin:auto;padding:12px}.phone{background:linear-gradient(145deg,#202d43,#131b2b 61%);border:1px solid #607493;border-radius:20px;padding:12px;box-shadow:0 12px 25px #080c16}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{border-bottom:1px solid #415370;padding-bottom:7px}b{color:#7edff5;font:10px O}h1{font-size:20px;margin:2px 0 0}.stars{color:#ffb84a;letter-spacing:2px;font:22px T,Arial;white-space:nowrap}.dim{color:#566174}.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.slot{min-height:53px;display:grid;place-items:center;background:#101827;border:1px solid #425675;border-radius:5px;color:#75dfef}.slot:disabled{color:#687991;border-style:dashed;cursor:default}.slot[aria-expanded=true]{background:#183348;border-color:#29d7ff}.slot svg,.todo svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,summary:focus-visible{outline:2px solid #29d7ff;outline-offset:2px}.detail{background:#101827;border-left:2px solid #29d7ff;padding:7px 9px;margin-bottom:8px}.detail p,.todo p{margin:2px 0 0;color:#a6b5cb;font-size:13px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}.stat{background:#101827;border:1px solid #3b4c66;padding:4px;text-align:center}.stat small{display:block;color:#a6b5cb;font-size:10px}.stat strong{font:18px S;color:#a8e9ff}.stat span{font:12px T}.todo summary{cursor:pointer;background:#1a293e;border:1px solid #4a6286;padding:6px 8px;font-size:14px}.todo ul{margin:0;padding:0;list-style:none}.todo li{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid #3b4c66;font-size:14px}.todo svg{width:20px;height:20px;flex:none;color:#91a0b8}.switch{display:block;margin:7px auto 0;background:none;border:0;color:#a6b5cb;font-size:12px}
+</style><main><section class="phone" aria-label="Сводка вылазки">
+<header class="row"><div><b>ARCA / REPORT</b><h1>Ангар</h1></div><div class="stars" id="stars"></div></header>
+<div class="slots" id="slots" aria-label="Зачтённые миссии"></div><div id="mission" class="detail" hidden></div>
+<div class="stats" id="stats"></div><details class="todo"><summary id="summary">Список дел</summary><ul id="tasks"></ul></details>
+</section><button class="switch" id="switch" type="button"></button></main>
+<script>
+const missions=[
+['Разрушительница','Разрушить все разрушаемые объекты','12 / 12','M3 8l5-5 5 5-5 5z M10 11l9 9 2-2-9-9'],
+['Архивистка','Сберечь все необязательные разрушаемые объекты','Другой маршрут','M4 5h16v15H4z M4 10h16 M9 14h6'],
+['Боец','Победить всех врагов','18 / 21','M12 3v18 M3 12h18 M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0'],
+['Стойкая','Избежать всех сцен','Выполнено','M12 3l7 3v6c0 4-4 7-7 9-3-2-7-5-7-9V6z M9 12l2 2 4-4'],
+['Похотливая','Увидеть все сцены','Другой маршрут','M3 12q9-12 18 0-9 12-18 0z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0'],
+['Идеальное прохождение','Завершить уровень без потери жизней','0 потеряно','M12 20l-8-8q-4-7 3-7 3 0 5 3 2-3 5-3 7 0 3 7z'],
+['Собирательница','Собрать все предметы','7 / 8','M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 5 8-5 M12 12v9']];
+const $=id=>document.getElementById(id);
+const icon=i=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+missions[i][3]+'"/></svg>';
+let partial=new URLSearchParams(location.search).has('partial'),selected=null;
+function showMission(i){selected=selected===i?null:i;const panel=$('mission');panel.hidden=selected===null;
+panel.innerHTML=selected===null?'':'<strong>'+missions[selected][0]+'</strong><p>'+missions[selected][1]+' · '+missions[selected][2]+'</p>';
+$('slots').querySelectorAll('[data-mission]').forEach(btn=>btn.setAttribute('aria-expanded',String(Number(btn.dataset.mission)===selected)))}
+function draw(){const earned=partial?[0,3]:[0,3,5],remaining=missions.map((_,i)=>i).filter(i=>!earned.includes(i));
+$('stars').textContent='';$('stars').innerHTML='★'.repeat(earned.length)+'<span class="dim">'+'★'.repeat(3-earned.length)+'</span>';$('stars').setAttribute('aria-label',earned.length+' из 3 звёзд');
+$('slots').innerHTML=Array.from({length:3},(_,n)=>{const i=earned[n];return i===undefined?'<button class="slot" disabled aria-label="Свободный слот">·</button>':'<button class="slot" type="button" aria-controls="mission" aria-expanded="false" aria-label="'+missions[i][0]+'" data-mission="'+i+'">'+icon(i)+'</button>'}).join('');
+$('slots').querySelectorAll('[data-mission]').forEach(btn=>btn.onclick=()=>showMission(Number(btn.dataset.mission)));
+$('stats').innerHTML=[['Враги','18/21'],['Предметы','7/8'],['Секреты','1/2'],['Потери',partial?'1':'0']].map(([label,v])=>'<div class="stat"><small>'+label+'</small><strong>'+v.replace('/','<span>/</span>')+'</strong></div>').join('');
+$('summary').textContent='Список дел · '+remaining.length;
+$('tasks').innerHTML=remaining.map(i=>'<li>'+icon(i)+'<div>'+missions[i][0]+'<p>'+missions[i][1]+' · '+(partial&&i===5?'1 потеряна':missions[i][2])+'</p></div></li>').join('');
+$('switch').textContent=partial?'Пример с 3 звёздами':'Пример с 2 звёздами';
+}
+$('switch').onclick=()=>{partial=!partial;selected=null;$('mission').hidden=true;draw()};draw();
+if(location.hash==='#details'){showMission(0);document.querySelector('.todo').open=true}
+</script></html>

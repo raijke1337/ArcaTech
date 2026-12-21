@@ -11,6 +11,10 @@ namespace Arcatech.Texts
     {
         public bool IsForcedDialogue = false;
         public DialogueCharacter Character;
+        [Tooltip("Auto uses the character default, or Speech without a character.")]
+        public DialogueStyle Style;
+        public DialogueStyle ResolvedStyle => Style != DialogueStyle.Auto ? Style :
+            Character && Character.DefaultStyle != DialogueStyle.Auto ? Character.DefaultStyle : DialogueStyle.Speech;
         [SerializeField] DialogueLine[] DialogueContents;
         public DialoguePart NextDialogue;
 
