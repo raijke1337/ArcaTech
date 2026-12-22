@@ -21,6 +21,13 @@ namespace Arcatech.UI
             ItemSlot.Plugin, ItemSlot.MeleeWeap, ItemSlot.RangedWeap
         };
 
+        private const int SilhouetteColumns = 6;
+        private const int SilhouetteRows = 4;
+        private const int SilhouetteFrameCount = SilhouetteColumns * SilhouetteRows;
+        private const float SilhouetteFps = 12f;
+        private RawImage animatedSilhouette;
+        private float silhouetteTime;
+        private int silhouetteFrame = -1;
         private readonly Dictionary<ItemSlot, EquipSO> equipped = new();
         private readonly Dictionary<ItemSlot, (Button button, Image icon, TMP_Text empty, Image lamp, TerminalShellGraphic shell)> sockets = new();
         private readonly List<EquipSO> available = new();
@@ -91,6 +98,8 @@ namespace Arcatech.UI
             rootGroup.interactable = rootGroup.blocksRaycasts = true;
             if (!gameObject.activeSelf) rootProgress = 0;
             gameObject.SetActive(true);
+            silhouetteTime = 0;
+            SetSilhouetteFrame(0);
             Canvas.ForceUpdateCanvases();
             SetRootPosition();
             Focus(FirstSocket);
@@ -109,6 +118,11 @@ namespace Arcatech.UI
 
         private void Update()
         {
+            if (animatedSilhouette)
+            {
+                silhouetteTime = Mathf.Repeat(silhouetteTime + Time.unscaledDeltaTime, SilhouetteFrameCount / SilhouetteFps);
+                SetSilhouetteFrame(Mathf.Min(SilhouetteFrameCount - 1, Mathf.FloorToInt(silhouetteTime * SilhouetteFps)));
+            }
             rootProgress = Mathf.MoveTowards(rootProgress, rootClosing ? 0 : 1, Time.unscaledDeltaTime / FlyoutDuration);
             SetRootPosition();
             if (flyouts.gameObject.activeSelf)
@@ -128,6 +142,16 @@ namespace Arcatech.UI
             }
         }
 
+        private void SetSilhouetteFrame(int frame)
+        {
+            if (!animatedSilhouette || silhouetteFrame == frame) return;
+            silhouetteFrame = frame;
+            int column = frame % SilhouetteColumns;
+            int row = frame / SilhouetteColumns;
+            float width = 1f / SilhouetteColumns;
+            float height = 1f / SilhouetteRows;
+            animatedSilhouette.uvRect = new Rect(column * width, 1f - (row + 1) * height, width, height);
+        }
         private void SetRootPosition()
         {
             root.anchoredPosition = settledPosition + Vector2.right *
@@ -210,14 +234,22 @@ namespace Arcatech.UI
             background.gameObject.AddComponent<ScannerBackground>();
             var silhouette = Rect(board, "Tayla silhouette", new Vector2(.12f, .015f), new Vector2(.88f, .985f));
             var art = silhouette.gameObject.AddComponent<RawImage>();
-            art.texture = Resources.Load<Texture2D>("Configurations/UI/TaylaEquipmentSilhouette");
+            var atlas = Resources.Load<Texture2D>("Configurations/UI/TaylaEquipmentSilhouetteIdle");
+            art.texture = atlas ? atlas : Resources.Load<Texture2D>("Configurations/UI/TaylaEquipmentSilhouette");
+            if (atlas)
+            {
+                animatedSilhouette = art;
+                SetSilhouetteFrame(0);
+            }
             art.color = new Color(.8f, .88f, 1, .8f);
             art.raycastTarget = false;
             if (art.texture)
             {
                 var aspect = silhouette.gameObject.AddComponent<AspectRatioFitter>();
                 aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-                aspect.aspectRatio = (float)art.texture.width / art.texture.height;
+                aspect.aspectRatio = atlas
+                    ? (float)atlas.width / SilhouetteColumns / (atlas.height / SilhouetteRows)
+                    : (float)art.texture.width / art.texture.height;
             }
             MakeShoulderLead(board, new Vector2(.32f, .73f), -45f);
             MakeShoulderLead(board, new Vector2(.68f, .73f), 45f);
