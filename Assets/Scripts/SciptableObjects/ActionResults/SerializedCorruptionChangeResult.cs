@@ -7,7 +7,7 @@ namespace Arcatech.Actions
     [CreateAssetMenu(fileName = "actionResult_Corruption_", menuName = "Actions/Action Result/Stats/Corruption")]
     public sealed class SerializedCorruptionChangeResult : SerializedActionResult
     {
-        public enum Operation { Change, ReduceToMinimum, ReduceToStageMinimum }
+        public enum Operation { Change, ReduceToMinimum, ReduceToStageMinimum, RaiseMinimumStage }
         public enum StageLimit { None, CurrentStage, MaximumStage }
 
         [SerializeField] private TargetingType targeting = TargetingType.ApplyToSource;
@@ -21,6 +21,7 @@ namespace Arcatech.Actions
 
         private bool Apply(CorruptionContext context)
         {
+            if (operation == Operation.RaiseMinimumStage) return context.RaiseMinimumStage(source);
             if (operation == Operation.ReduceToMinimum) return context.SetCurrent(context.Minimum, source);
             if (operation == Operation.ReduceToStageMinimum) return context.SetCurrent(context.CurrentStageMinimum, source);
 

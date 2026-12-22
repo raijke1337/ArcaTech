@@ -16,6 +16,11 @@ namespace Arcatech.Stats
     {
         [SerializeField] private CorruptionSettingsSO settings;
         [SerializeField] private bool passiveDecreaseEnabled = true;
+        [SerializeField] private SkinnedMeshRenderer eyeRenderer;
+        [SerializeField, ColorUsage(false, true)] private Color eyeEmission = new(3f, 0.05f, 1.5f);
+        [SerializeField] private Material eyeMaterial;
+        private int eyeSlot = 1;
+        private MaterialPropertyBlock eyeGlow;
         private FaceController faceController;
         private StanceClipSwitcher stanceSwitcher;
         
@@ -62,6 +67,18 @@ namespace Arcatech.Stats
             Context = new CorruptionContext(stats, settings);
             machineContext.Corruption = Context;
             faceController = GetComponent<FaceController>();
+            if (!eyeRenderer && faceController) eyeRenderer = faceController.FaceRenderer;
+            if (eyeMaterial)
+            {
+                foreach (var renderer in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    int slot = Array.IndexOf(renderer.sharedMaterials, eyeMaterial);
+                    if (slot < 0) continue;
+                    eyeRenderer = renderer;
+                    eyeSlot = slot;
+                    break;
+                }
+            }
             stanceSwitcher = GetComponent<StanceClipSwitcher>();
             suit = GetComponent<SuitDamageComponent>();
             effectsReceiver = GetComponent<EffectsReceiverComponent>();
@@ -112,14 +129,7 @@ namespace Arcatech.Stats
 
             Synchronize(Context.Current);
             TickResonance(Time.deltaTime);
-            bool moving = false;
-            if (ActivePlugin && ActivePlugin.damagedArmorGain > 0f)
-            {
-                var mover = machineContext.RootMover ?? machineContext.PrimaryMover;
-                moving = mover != null && mover.CanMove && mover.MovementVector.sqrMagnitude > 0.0001f &&
-                         mover.ActualMovementVelocity > 0.05f;
-            }
-            TickDamagedArmor(Time.deltaTime, moving);
+            TickDamagedArmor(Time.deltaTime);
             if (!PassiveDecreaseActive)
             {
                 elapsed = 0f;
@@ -165,7 +175,7 @@ namespace Arcatech.Stats
                 ActivePlugin ? ActivePlugin.maximumCorruption : 100f);
         }
 
-        private void TickDamagedArmor(float deltaTime, bool moving)
+        private void TickDamagedArmor(float deltaTime)
         {
             if (!ActivePlugin || ActivePlugin.damagedArmorGain <= 0f || !suit || suit.MaxHealth <= 0 ||
                 suit.Stage == SuitDamageStage.Intact)
@@ -173,7 +183,6 @@ namespace Arcatech.Stats
                 damagedArmorElapsed = 0f;
                 return;
             }
-            if (!moving) return;
 
             float interval = Mathf.Max(0.1f, ActivePlugin.damagedArmorInterval);
             damagedArmorElapsed += deltaTime;
@@ -266,12 +275,26 @@ namespace Arcatech.Stats
             settings.TryGetFacialExpression(stage, out var faceClip);
             if (stanceSwitcher) stanceSwitcher.SetUnarmedIdle(idleClip);
             if (faceController) faceController.SetIdleOverride(faceClip);
+            SetEyeGlow(stage == CorruptionStage.Four);
+        }
+
+        private void SetEyeGlow(bool active)
+        {
+            if (!eyeRenderer || eyeRenderer.sharedMaterials.Length <= eyeSlot) return;
+            if (active)
+            {
+                eyeGlow ??= new MaterialPropertyBlock();
+                eyeGlow.SetColor("_BaseColor", new Color(1f, 0.04f, 0.45f));
+                eyeGlow.SetColor("_EmissionColor", eyeEmission);
+            }
+            if (eyeGlow != null) eyeRenderer.SetPropertyBlock(active ? eyeGlow : null, eyeSlot);
         }
 
         private void ResetStagePresentation()
         {
             if (stanceSwitcher) stanceSwitcher.SetUnarmedIdle(null);
             if (faceController) faceController.SetIdleOverride(null);
+            SetEyeGlow(false);
         }
 
         public void SetShieldValue(ResourceStatType shieldStat, float currentValue) { }

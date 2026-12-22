@@ -81,7 +81,7 @@ namespace Arcatech.UI
         [Header("Corruption interference")]
         [SerializeField, Min(0.05f)] private float corruptionScopePulseDuration = 0.5f;
         [SerializeField, Range(0f, 1f)] private float maximumStageNoise = 0.16f;
-        [SerializeField, Range(0f, 1f)] private float resonanceScreenIntensity = 0.45f;
+        [SerializeField, Range(0f, 1f)] private float resonanceScreenIntensity = 0.225f;
         [SerializeField, Min(0.05f)] private float resonanceScreenDuration = 0.28f;
 
         private float TerminalOffset => portraitWidth + portraitGap;

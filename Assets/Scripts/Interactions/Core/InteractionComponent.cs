@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using Arcatech.Units;
@@ -31,6 +31,7 @@ namespace Arcatech.Interactions
         private InteractionAnimationProfileSO activeProfile;
         private InteractionAnimationProfileSO appliedProfile;
         private InteractionAnimationsSwitcherComponent enteredSwitcher;
+        private bool progressStarted;
         private InteractionState? enteredState;
         private AnimationClip previousFace;
         private int? faceVersion;
@@ -78,6 +79,15 @@ namespace Arcatech.Interactions
                 var target = _active ?? _target;
                 enteredSwitcher = target != null ? target.AnimationSwitcher : null;
                 enteredState = pair.Key;
+                if (pair.Key == InteractionState.InProgress)
+                {
+                    state.AnimationCycles = enteredSwitcher ? enteredSwitcher.InProgressCycles : 0;
+                    if (!progressStarted && !state.SkipAnimation && _active != null && enteredSwitcher)
+                    {
+                        progressStarted = true;
+                        enteredSwitcher.ApplyStartResult(context.Owner);
+                    }
+                }
                 if (pair.Key == InteractionState.Idle) ApplyFace(appliedProfile, pair.Key);
                 // Длительное действие (например, мини-игра) может оставаться в этой
                 // фазе после мгновенного выхода из её анимационного состояния.
@@ -103,6 +113,7 @@ namespace Arcatech.Interactions
             if (_active == target) return;
             RestoreFace();
             _active = target;
+            progressStarted = false;
             activeProfile = ProfileOf(target);
             RefreshAnimationProfile();
             // PrepareCommand can select Starting before the interaction is accepted.

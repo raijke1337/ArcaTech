@@ -10,6 +10,8 @@ namespace Arcatech
         [FormerlySerializedAs("startingIdle")]
         [SerializeField] private AnimationClip idle;
 
+        internal SkinnedMeshRenderer FaceRenderer => faceAnimator ? faceAnimator.GetComponent<SkinnedMeshRenderer>() : null;
+
         private AnimationClip idleOverride;
         private AnimationClip background;
         private AnimationClip Idle => idleOverride ? idleOverride : idle;
@@ -33,6 +35,8 @@ namespace Arcatech
 
         public bool SetBase(AnimationClip clip, float fade = .1f)
         {
+            // The generic idle action releases the previous background expression.
+            if (clip && clip == idle) return ResetFace(fade);
             if (!CanShow(clip)) return false;
             background = clip;
             BackgroundVersion++;

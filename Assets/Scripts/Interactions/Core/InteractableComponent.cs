@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using Arcatech.SaveSystem;
@@ -55,7 +55,7 @@ namespace Arcatech.Interactions
         private int _executionId; // защита от stale callbacks
 
         private bool _listening = false; // activated after load level condition
-        public bool IsAvailable => !_isExecuting && _listening && executor != null;
+        public bool IsAvailable => isActiveAndEnabled && !_isExecuting && _listening && executor != null;
         public bool CanInteract(BaseGameEntityComponent interactor)
         {
             if (!isActiveAndEnabled || !IsAvailable) return false;

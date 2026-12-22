@@ -1,4 +1,5 @@
 using Arcatech.Items;
+using Arcatech.Interactions;
 using Arcatech.SaveSystem;
 using Arcatech.Stats;
 using Arcatech.Units;
@@ -14,6 +15,9 @@ namespace Arcatech
     {
         [SerializeField, Min(1)] private int hitsToBreak = 3;
         [SerializeField, Min(0f)] private float minDamagePerHit = 13f;
+        [SerializeField] private bool playerAttacksOnly;
+        [SerializeField, Tooltip("Disable this interaction after success while keeping the object breakable.")]
+        private InteractableComponent consumeOnSuccess;
 
         [Header("Inventory Reward")]
         [SerializeField] private ItemSO rewardItem;
@@ -32,7 +36,7 @@ namespace Arcatech
         }
 
         public string KilledBy => nameof(DestructibleEntity);
-        public override ProgressItemKind Kind => ProgressItemKind.Destructible;
+        public override ProgressItemKind Kind => consumeOnSuccess ? ProgressItemKind.Collectible : ProgressItemKind.Destructible;
         public event System.Action<BaseGameEntityComponent> Shattered;
 
         private void Awake()
@@ -43,16 +47,26 @@ namespace Arcatech
             _remainingHits = Mathf.Max(1, hitsToBreak);
             Entity.AnnounceDead ??= new UnityEvent<BaseGameEntityComponent>();
             Entity.AnnounceDead.AddListener(OnEntityDeath);
+            if (consumeOnSuccess) consumeOnSuccess.StateChangedEvent += OnInteraction;
+        }
+
+        private void OnInteraction(InteractionState state)
+        {
+            if (state != InteractionState.Success || ReadItemState == ProgressItemState.Completed) return;
+            consumeOnSuccess.enabled = false;
+            Announce(ProgressItemState.Used);
         }
 
         private void OnDestroy()
         {
+            if (consumeOnSuccess) consumeOnSuccess.StateChangedEvent -= OnInteraction;
             if (Entity != null) Entity.AnnounceDead.RemoveListener(OnEntityDeath);
         }
 
         protected override void OnApplySaveState(ProgressItemState state, ILevelProgressContext ctx)
         {
             if (state == ProgressItemState.Completed) Destroy(gameObject);
+            else if (state == ProgressItemState.Used && consumeOnSuccess) consumeOnSuccess.enabled = false;
         }
 
         // Only deltas applied while the weapon is processing this contact count toward a hit.
@@ -82,6 +96,7 @@ namespace Arcatech
 
         internal void CompleteHit(float damage, TriggerHitInfo hit, BaseGameEntityComponent attacker)
         {
+            if (playerAttacksOnly && (!attacker || !attacker.TryGetComponent<PlayerComponent>(out _))) return;
             if (_remainingHits == 0 || !Entity.EntityAlive || !isActiveAndEnabled ||
                 !(damage > 0f && damage >= minDamagePerHit)) return;
 

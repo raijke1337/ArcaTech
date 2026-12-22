@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Arcatech.Items;
@@ -148,6 +148,8 @@ namespace Arcatech.SaveSystem
                 && saved.levelID == _currentLevelID)
             {
                 _checkpointProgress = saved;
+                // Checkpoints created before a test scene joined Build Settings had index -1.
+                _checkpointProgress.sceneBuildIndex = scene.buildIndex;
                 _resumedFromCheckpoint = true;
                 if (showDebugs) Debug.Log($"Resuming {_currentLevelID} from checkpoint, lives: {saved.livesRemaining}");
             }

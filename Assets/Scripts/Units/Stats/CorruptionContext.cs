@@ -52,6 +52,14 @@ namespace Arcatech.Stats
             finally { ActiveChangeSource = previous; }
         }
 
+        public bool RaiseMinimumStage(CorruptionChangeSource source = CorruptionChangeSource.Effect)
+        {
+            var stage = settings.GetStage(BaseMinimum);
+            if (stage == CorruptionStage.Four || BaseMinimum >= BaseMaximum) return true;
+            float next = Mathf.Min(settings.GetStageMinimum(stage + 1), BaseMaximum);
+            return ApplyBounds(next, BaseMaximum, pluginMinimum, pluginMaximum, source: source);
+        }
+
         public bool SetBounds(float minimum, float maximum) =>
             ApplyBounds(minimum, maximum, pluginMinimum, pluginMaximum);
 

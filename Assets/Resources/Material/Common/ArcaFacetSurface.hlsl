@@ -88,20 +88,20 @@ half4 ArcaFacetFrag(ArcaFacetVaryings input) : SV_Target
 
     if (_PaletteMode > 0.5)
     {
-        // UV0 points at the bottom palette row. The aligned upper row stores
-        // the resonant tint and its alpha is the per-swatch live mask.
+        // Keep the cyan palette even at full resonance. Upper-row alpha
+        // selects the swatches that can emit through the crack mask.
         half4 resonantSample = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv + float2(0, 0.5));
         half resonance = saturate(max(_Resonance, proximityResonance)) * _CanResonate * resonantSample.a;
-        half3 paletteTint = lerp(baseSample.rgb, resonantSample.rgb, resonance);
+        half3 paletteTint = baseSample.rgb;
         surface.albedo = paletteTint * _BaseColor.rgb;
 
         // The palette determines which surfaces can resonate. The second UV set
         // lets the emission map place a localized glow inside each crystal facet.
         half coreMask = saturate(emissionMap.r);
         half3 idleGlow = baseSample.rgb * baseSample.a * _PaletteIdleEmission * coreMask;
-        half3 coreTint = lerp(resonantSample.rgb, half3(1, 1, 1), coreMask * coreMask * 0.6h);
-        half3 resonanceGlow = coreTint * (_ResonanceEmission * coreMask * pulse);
-        emission = lerp(idleGlow, resonanceGlow, resonance);
+        half3 coreTint = _ResonanceColor.rgb;
+        half crackGlow = sqrt(coreMask) * _ResonanceEmission * pulse;
+        emission = idleGlow * (1.0h - resonance) + coreTint * (crackGlow * resonance);
 
         toon.specColor = paletteTint * specStrength;
         toon.rimColor = paletteTint * rimStrength;

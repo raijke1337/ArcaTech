@@ -72,6 +72,8 @@ namespace Arcatech.Units.Control
 
             foreach (var entry in slotMap.Entries)
             {
+                // The weapon leaves the hand mid-clip. Keep this slot until the next armed stance.
+                if (entry.slot == StanceSlot.Sheathe && stance == null) continue;
                 AnimationClip replacement = null;
                 if (stance != null) stance.TryGetClip(entry.slot, out replacement);
                 if (entry.slot == StanceSlot.Idle && !replacement) replacement = _unarmedIdle;

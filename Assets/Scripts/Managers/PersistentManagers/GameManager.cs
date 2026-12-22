@@ -1,4 +1,4 @@
-﻿//using Newtonsoft.Json;
+//using Newtonsoft.Json;
 
 using Arcatech.SaveSystem;
 using Arcatech.Scenes;
@@ -69,11 +69,16 @@ namespace Arcatech.Managers
         /// <summary>«Продолжить»: уровень с сохранённого чекпоинта, иначе - «Выбор уровня».</summary>
         public void OnContinueButton()
         {
-            if (SaveManager.Instance.TryGetCheckpoint(out var checkpoint) && checkpoint.sceneBuildIndex >= 0)
+            if (SaveManager.Instance.TryGetCheckpoint(out var checkpoint))
             {
-                // LevelProgressController на загруженной сцене сам найдёт чекпоинт и применит его.
-                DoLoadScene(checkpoint.sceneBuildIndex);
-                return;
+                // Older editor checkpoints can have a missing or obsolete build index.
+                for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+                {
+                    var path = SceneUtility.GetScenePathByBuildIndex(i);
+                    if (System.IO.Path.GetFileNameWithoutExtension(path) != checkpoint.levelID) continue;
+                    DoLoadScene(i);
+                    return;
+                }
             }
 
             var target = _levelSelectScene != null ? _levelSelectScene : _newgameScene;
@@ -87,11 +92,13 @@ namespace Arcatech.Managers
             DoLoadScene(target.SceneLoaderIndex);
         }
 
-        /// <summary>Запуск уровня из «Выбора уровня». Старый чекпоинт (если был) стирается.</summary>
+        /// <summary>Продолжить выбранный уровень или начать другой с нуля.</summary>
         public void StartLevel(SceneContainer level)
         {
             if (level == null) return;
-            SaveManager.Instance.ClearCheckpoint();
+            if (SaveManager.Instance.TryGetCheckpoint(out var saved) &&
+                saved.levelID != DataManager.GetLevelID(level))
+                SaveManager.Instance.ClearCheckpoint();
             DoLoadScene(level.SceneLoaderIndex);
         }
 

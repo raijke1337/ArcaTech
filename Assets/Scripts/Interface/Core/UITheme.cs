@@ -74,7 +74,9 @@ namespace Arcatech.UI
             _ => null
         };
 
-        public Color GetColor(UIColorRole role, Color local) => role switch
+        public Color GetColor(UIColorRole role, Color local) => GetColor(palette, role, local);
+
+        public static Color GetColor(ArcatechPalette palette, UIColorRole role, Color local) => role switch
         {
             UIColorRole.BaseBackground => palette.BaseBackground,
             UIColorRole.PanelSurface => palette.PanelSurface,

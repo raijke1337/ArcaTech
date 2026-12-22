@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Arcatech.Items;
@@ -40,7 +40,7 @@ namespace Arcatech.Managers
 
         private void EnsureScenes()
         {
-            _scenes ??= new List<SceneContainer>(Resources.FindObjectsOfTypeAll<SceneContainer>());
+            _scenes ??= Resources.LoadAll<SceneContainer>("Levels/SceneContainers").ToList();
         }
 
         /// <summary>Игровые уровни, открытые по умолчанию или в мета-прогрессе.</summary>

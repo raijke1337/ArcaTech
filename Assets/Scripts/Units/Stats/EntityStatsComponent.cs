@@ -377,6 +377,9 @@ namespace Arcatech.Stats
                 return;
             }
 
+            if (d.stat == ResourceStatType.Energy && d.target == StatTarget.Current && d.amount > 0f)
+                d.amount *= GetModifierMultiplier(ModifierParam.EnergyRegeneration);
+
             if (d.stat == ResourceStatType.Corruption && d.amount > 0f)
                 d.amount *= GetModifierMultiplier(ModifierParam.CorruptionGain);
 
@@ -455,10 +458,7 @@ namespace Arcatech.Stats
 
                     for (int s = 0; s < pr.stacks; s++)
                     {
-                        var delta = pr.spec.delta;
-                        if (delta.stat == ResourceStatType.Energy && delta.target == StatTarget.Current && delta.amount > 0f)
-                            delta.amount *= GetModifierMultiplier(ModifierParam.EnergyRegeneration);
-                        ApplyDelta(delta, pr.sourceRef, pr.key);
+                        ApplyDelta(pr.spec.delta, pr.sourceRef, pr.key);
                         anyAppliedTicks = true;
                     }
                 }

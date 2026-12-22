@@ -11,6 +11,7 @@ namespace Arcatech.Units
         public override string ToString() => StateName;
         public string StateName { get; }
         internal bool SkipAnimation { get; set; }
+        internal int AnimationCycles { get; set; }
         private readonly StopwatchTimer _stateTimer;
         public bool AllowsAiming { get; }
         public bool AllowsMovement { get; }
@@ -234,7 +235,7 @@ namespace Arcatech.Units
             }
 
             // Non-looping clip: finished once it reaches the end.
-            return info.normalizedTime >= _finishedTime;
+            return info.normalizedTime >= (AnimationCycles > 0 ? AnimationCycles : _finishedTime);
         }
 
         public bool CanExitState(StateMachineContext ctx)

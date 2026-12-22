@@ -56,7 +56,8 @@ namespace Arcatech.Usables.Effects
                 for (int i = 0; i < _instantDeltas.Count; i++)
                 {
                     var d = _instantDeltas[i];
-                    if (d.stat != ResourceStatType.Corruption && receiver.Invulnerable) continue;
+                    bool energyGain = d.stat == ResourceStatType.Energy && d.target == StatTarget.Current && d.amount > 0f;
+                    if (!energyGain && d.stat != ResourceStatType.Corruption && receiver.Invulnerable) continue;
 
                     // Scale combat damage (negative Current deltas) once, through the single
                     // pipeline. Healing / positive deltas pass through untouched (guarded inside).

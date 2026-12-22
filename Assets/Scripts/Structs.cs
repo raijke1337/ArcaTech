@@ -24,7 +24,8 @@ namespace Arcatech
         Hidden,
         ArmatureRoot,
         BatteryEmpty,
-        Sheathed
+        Sheathed,
+        RangedSheathed
     }
     public enum ItemSlot
     {

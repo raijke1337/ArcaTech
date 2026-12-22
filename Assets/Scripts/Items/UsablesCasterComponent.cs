@@ -84,8 +84,6 @@ namespace Arcatech.Items
             }
 
             UpdateWeaponHeat();
-
-            _redraw = true;
         }
 
         /// <summary>
@@ -134,22 +132,7 @@ namespace Arcatech.Items
         }
         
 
-        #region drawstratprovider
-
-        private bool _redraw = false;
-        IDrawItemStrategy _currentDrawItemStrategy;
-
-        public IDrawItemStrategy GetDrawStrategy
-        {
-            get
-            {
-                _redraw = false;
-                return _currentDrawItemStrategy;
-            }
-        }
-        public bool NeedsRedraw => _redraw;
-
-        #endregion
+        public event System.Action<IDrawItemStrategy> DrawStrategyRequested;
 
         internal bool InsufficientEnergy { get; private set; }
 
@@ -202,11 +185,9 @@ namespace Arcatech.Items
             {
                 return;
             }
-            if (_usables[command.Type].DrawStrategy != null && _usables[command.Type].DrawStrategy != _currentDrawItemStrategy)
-            {
-                _currentDrawItemStrategy = _usables[command.Type].DrawStrategy;
-                _redraw = true;
-            }
+            var strategy = _usables[command.Type].DrawStrategy;
+            if (strategy != null)
+                DrawStrategyRequested?.Invoke(strategy);
             _stats.ApplyUsableCost(_usables[command.Type].GetCost,stateUnit.GetMainEntity);
       }
 
