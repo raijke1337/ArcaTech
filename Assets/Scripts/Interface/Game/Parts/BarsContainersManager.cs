@@ -25,7 +25,7 @@ namespace Arcatech.UI
             BaseGameEntityComponent source, bool isImmediate = false)
         {
             if (!init) InitBars();
-            var bar = _barsDict[stat];
+            if (!_barsDict.TryGetValue(stat, out var bar)) return;
             // Equipment can remove a resource entirely. Empty but available resources stay visible.
             bool visible = statMax > 0f;
             if (bar.gameObject.activeSelf != visible) bar.gameObject.SetActive(visible);
@@ -54,7 +54,8 @@ namespace Arcatech.UI
 
         public void SetShieldValue(ResourceStatType shieldStat, float currentValue)
         {
-            _barsDict[shieldStat].DrawShield(currentValue);
+            if (!init) InitBars();
+            if (_barsDict.TryGetValue(shieldStat, out var bar)) bar.DrawShield(currentValue);
         }
 
         private void InitBars()
@@ -64,6 +65,7 @@ namespace Arcatech.UI
                 _barsDict = new Dictionary<ResourceStatType, StatBarContainerUIScript>();
                 foreach (var enumKey in (ResourceStatType[])Enum.GetValues(typeof(ResourceStatType)))
                 {
+                    if (!_statColors.ContainsKey(enumKey)) continue;
                     _barsDict[enumKey] = Instantiate(_barPrefab, transform);
                     SetupBar(enumKey);
                     _barsDict[enumKey].gameObject.SetActive(false);

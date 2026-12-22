@@ -24,7 +24,8 @@ namespace Arcatech
         Hidden,
         ArmatureRoot,
         BatteryEmpty,
-        Sheathed
+        Sheathed,
+        RangedSheathed
     }
     public enum ItemSlot
     {
@@ -34,6 +35,7 @@ namespace Arcatech
         Battery,
         Booster,
         Costume,
+        Plugin,
     }
 
 

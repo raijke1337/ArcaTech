@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using Arcatech.Units;
@@ -31,9 +31,10 @@ namespace Arcatech.Interactions
         private InteractionAnimationProfileSO activeProfile;
         private InteractionAnimationProfileSO appliedProfile;
         private InteractionAnimationsSwitcherComponent enteredSwitcher;
+        private bool progressStarted;
         private InteractionState? enteredState;
         private AnimationClip previousFace;
-        private int faceVersion;
+        private int? faceVersion;
         public InteractionState? AnimationState => enteredState;
 
         public void Attach(IStateAugmentorReceiver machine)
@@ -78,6 +79,15 @@ namespace Arcatech.Interactions
                 var target = _active ?? _target;
                 enteredSwitcher = target != null ? target.AnimationSwitcher : null;
                 enteredState = pair.Key;
+                if (pair.Key == InteractionState.InProgress)
+                {
+                    state.AnimationCycles = enteredSwitcher ? enteredSwitcher.InProgressCycles : 0;
+                    if (!progressStarted && !state.SkipAnimation && _active != null && enteredSwitcher)
+                    {
+                        progressStarted = true;
+                        enteredSwitcher.ApplyStartResult(context.Owner);
+                    }
+                }
                 if (pair.Key == InteractionState.Idle) ApplyFace(appliedProfile, pair.Key);
                 // Длительное действие (например, мини-игра) может оставаться в этой
                 // фазе после мгновенного выхода из её анимационного состояния.
@@ -103,6 +113,7 @@ namespace Arcatech.Interactions
             if (_active == target) return;
             RestoreFace();
             _active = target;
+            progressStarted = false;
             activeProfile = ProfileOf(target);
             RefreshAnimationProfile();
             // PrepareCommand can select Starting before the interaction is accepted.
@@ -113,20 +124,24 @@ namespace Arcatech.Interactions
         {
             var result = profile ? profile.GetFace(phase) : null;
             if (!result || !entity || !entity.TryGetComponent(out FaceController face)) return;
-            var before = face.Background;
+            var before = face.BackgroundOverride;
             int version = face.BackgroundVersion;
             if (!result.ApplyTo(face) || version == face.BackgroundVersion) return;
-            if (!previousFace || faceVersion != version) previousFace = before;
+            if (faceVersion != version) previousFace = before;
             faceVersion = face.BackgroundVersion;
         }
 
         private void RestoreFace()
         {
             // A newer background from another system takes precedence.
-            if (previousFace && entity && entity.TryGetComponent(out FaceController face)
+            if (faceVersion.HasValue && entity && entity.TryGetComponent(out FaceController face)
                 && face.BackgroundVersion == faceVersion)
-                face.SetBase(previousFace);
+            {
+                if (previousFace) face.SetBase(previousFace);
+                else face.ResetFace();
+            }
             previousFace = null;
+            faceVersion = null;
         }
 
         private void OnDisable() => RestoreFace();

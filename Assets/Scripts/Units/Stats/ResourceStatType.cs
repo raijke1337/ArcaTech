@@ -7,6 +7,7 @@ namespace Arcatech.Stats
     {
         Health,
         Stamina,
-        Energy
+        Energy,
+        Corruption
     }
 }

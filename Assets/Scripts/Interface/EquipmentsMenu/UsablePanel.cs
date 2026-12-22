@@ -1,4 +1,4 @@
-﻿using Arcatech.Texts;
+using Arcatech.Texts;
 using KBCore.Refs;
 using UnityEngine;
 
@@ -6,13 +6,13 @@ namespace Arcatech.UI
 {
     public class UsablePanel : ValidatedMonoBehaviour
     {
-        [SerializeField, Child] private IconContainerUIScript icon;
+        [SerializeField, Child] private TerminalActionSlot slot;
         [SerializeField] private TMPro.TextMeshProUGUI titleText;
         [SerializeField] private TMPro.TextMeshProUGUI descriptionText;
 
         public void SetInformation(IUsable data, UnitActionType action = UnitActionType.None)
         {
-            icon.AssignIcon(data).BindHotkey(action);
+            slot.Bind(action, data, null, null, inspection: true);
             titleText.text = data.Description.Title;
             descriptionText.text = data.Description.Text;   
         }

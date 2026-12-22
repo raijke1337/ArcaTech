@@ -7,13 +7,20 @@ namespace Arcatech.UI
     {
         private float phase;
         private float amplitude;
+        private float resonanceNoise;
+        private float resonanceBurst;
+        private Color resonanceColor;
 
         private TerminalScopeGraphic() => useLegacyMeshGeneration = false;
 
-        public void SetSignal(float time, float strength)
+        public void SetSignal(float time, float strength, float noise = 0f, float burst = 0f,
+            Color interferenceColor = default)
         {
             phase = time;
             amplitude = strength;
+            resonanceNoise = Mathf.Clamp01(noise);
+            resonanceBurst = Mathf.Clamp01(burst);
+            resonanceColor = interferenceColor;
             SetVerticesDirty();
         }
 
@@ -38,7 +45,8 @@ namespace Arcatech.UI
             for (int i = 1; i <= 48; i++)
             {
                 Vector2 point = Sample(rect, i / 48f);
-                Line(mesh, previous, point, 1.8f, color);
+                float interference = Mathf.Clamp01(resonanceNoise * 1.7f + BurstAt(i / 48f));
+                Line(mesh, previous, point, 1.8f, Color.Lerp(color, resonanceColor, interference));
                 previous = point;
             }
         }
@@ -46,8 +54,13 @@ namespace Arcatech.UI
         private Vector2 Sample(Rect rect, float t)
         {
             float wave = Mathf.Sin(t * 23f - phase) * Mathf.Cos(t * 11f - phase * 0.4f);
-            return new Vector2(Mathf.Lerp(rect.xMin, rect.xMax, t), rect.center.y + wave * rect.height * 0.4f * amplitude);
+            float jitter = Mathf.Sin(t * 171f + phase * 4f) * Mathf.Cos(t * 119f - phase * 2.6f);
+            float signal = Mathf.Clamp(wave * amplitude + jitter * (resonanceNoise + BurstAt(t)), -1f, 1f);
+            return new Vector2(Mathf.Lerp(rect.xMin, rect.xMax, t), rect.center.y + signal * rect.height * 0.4f);
         }
+
+        private float BurstAt(float t) =>
+            resonanceBurst * Mathf.Clamp01(1f - Mathf.Abs(t - Mathf.Repeat(phase * 0.21f, 1f)) * 3.5f);
 
         private static void Line(VertexHelper mesh, Vector2 from, Vector2 to, float width, Color32 tint)
         {

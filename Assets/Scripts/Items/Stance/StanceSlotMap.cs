@@ -78,6 +78,9 @@ namespace Arcatech.Items
             if (idle != null && idle.motion is AnimationClip idleClip) found[StanceSlot.Idle] = idleClip;
             else Debug.LogWarning($"[{name}] стейт '{idleStateName}' не найден или в нём не одиночный клип.", this);
 
+            if (FindState(controller, "SheatheWeapon")?.motion is AnimationClip sheathe)
+                found[StanceSlot.Sheathe] = sheathe;
+
             var loco = FindState(controller, locomotionStateName);
             if (loco != null)
             {

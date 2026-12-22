@@ -23,8 +23,8 @@ namespace Arcatech.Items
         public WeaponStanceSO stance;
 
 
-        public List <StatModifier> statModifiers;
-        public List <PeriodicDelta> periodicDeltas;
+        public List <StatModifier> statModifiers = new();
+        public List <PeriodicDelta> periodicDeltas = new();
         
         public override Item BuildItem(BaseGameEntityComponent owner)
         {

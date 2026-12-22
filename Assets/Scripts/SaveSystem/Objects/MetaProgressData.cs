@@ -17,6 +17,9 @@ namespace Arcatech.SaveSystem
         public int partsCount;
         public int crystalDustCount;
 
+        /// <summary>Highest Corruption reached on completed levels.</summary>
+        public float maxCorruptionReached;
+
         /// <summary>Вся экипировка (ID EquipSO), которая есть у игрока.</summary>
         public HashSet<string> unlockedWeapons = new();
 

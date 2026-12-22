@@ -231,7 +231,7 @@ namespace Arcatech.UI
             (meta.TryGetLevelRecord(DataManager.GetLevelID(level), out var record) && (record.isUnlocked || record.isCompleted));
 
         private bool IsCheckpoint(SceneContainer level) => checkpoint != null &&
-            checkpoint.sceneBuildIndex == level.SceneLoaderIndex;
+            checkpoint.levelID == DataManager.GetLevelID(level);
 
         private static bool IsPlayable(SceneContainer level) => level && level.LevelType == LevelType.Game &&
             !string.IsNullOrEmpty(SceneUtility.GetScenePathByBuildIndex(level.SceneLoaderIndex));

@@ -1,4 +1,4 @@
-﻿using Arcatech.Items;
+using Arcatech.Items;
 using KBCore.Refs;
 using System.Collections.Generic;
 using UnityEngine;
@@ -124,27 +124,24 @@ namespace Arcatech.Units
             }
         }
 
-        private void Start()
+        private void Awake()
         {
-            currentDrawStrategy = defaultItemsDrawStrat;
-            
             drawItemsStrategyProvider = GetComponentInChildren<IDrawItemsStrategyProvider>();
-            if (drawItemsStrategyProvider == null) Debug.Log("No DrawItemsStrategy Provider");
-            
-            DrawItems(defaultItemsDrawStrat);
+            if (drawItemsStrategyProvider != null)
+                drawItemsStrategyProvider.DrawStrategyRequested += OverrideDrawStrategy;
+        }
+
+        private void OnDestroy()
+        {
+            if (drawItemsStrategyProvider != null)
+                drawItemsStrategyProvider.DrawStrategyRequested -= OverrideDrawStrategy;
         }
 
         public void OverrideDrawStrategy(IDrawItemStrategy strat)
         {
-            currentDrawStrategy = strat;
-            DrawItems(currentDrawStrategy);
-        }
-        private void Update()
-        {
-            if (drawItemsStrategyProvider is { NeedsRedraw: true })
-            {
-                DrawItems(drawItemsStrategyProvider?.GetDrawStrategy);
-            }
+            var next = strat ?? defaultItemsDrawStrat;
+            if (next != currentDrawStrategy)
+                DrawItems(next);
         }
     }
 }

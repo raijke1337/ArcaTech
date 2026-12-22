@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Arcatech.Items;
 using Arcatech.Managers;
 using Arcatech.Scenes;
+using Arcatech.Stats;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -61,6 +62,7 @@ namespace Arcatech.SaveSystem
         private readonly List<ISavedProgressItem> _pendingApply = new();
 
         private BaseGameEntityComponent _player;
+        private CorruptionComponent _corruption;
         private bool _initialized;
         private bool _isGameLevel;
         private bool _resumedFromCheckpoint;
@@ -71,6 +73,7 @@ namespace Arcatech.SaveSystem
         public int LivesRemaining { get { EnsureInitialized(); return _currentProgress?.livesRemaining ?? maxLives; } }
         public bool CanRetry => LivesRemaining > 0;
         public bool ResumedFromCheckpoint { get { EnsureInitialized(); return _resumedFromCheckpoint; } }
+        public CorruptionProgressData? CheckpointCorruption => _checkpointProgress?.corruption;
         internal bool HasCheckpointInventory => _checkpointProgress?.currentInventory != null;
 
         /// <summary>Срабатывает при фиксации нового чекпоинта (например, для UI-фидбека).</summary>
@@ -145,6 +148,8 @@ namespace Arcatech.SaveSystem
                 && saved.levelID == _currentLevelID)
             {
                 _checkpointProgress = saved;
+                // Checkpoints created before a test scene joined Build Settings had index -1.
+                _checkpointProgress.sceneBuildIndex = scene.buildIndex;
                 _resumedFromCheckpoint = true;
                 if (showDebugs) Debug.Log($"Resuming {_currentLevelID} from checkpoint, lives: {saved.livesRemaining}");
             }
@@ -308,6 +313,32 @@ namespace Arcatech.SaveSystem
             };
         }
 
+        /// <summary>Called by the player after its resource stats are initialized.</summary>
+        public void RegisterCorruption(CorruptionComponent component)
+        {
+            EnsureInitialized(component.gameObject.scene);
+            if (!_isGameLevel || _levelFinished || _player == null ||
+                component.gameObject != _player.gameObject || component.Context == null) return;
+
+            if (_corruption == component) return;
+            _corruption = component;
+
+            if (_currentProgress.corruption.HasValue && component.RestoreProgress(_currentProgress.corruption.Value))
+                return;
+
+            // New level or old save: capture the configured initial stat as part
+            // of the implicit starting checkpoint, independently of inventory setup.
+            _currentProgress.corruption = component.CaptureProgress();
+            _checkpointProgress.corruption = _currentProgress.corruption;
+            SaveManager.Instance.SaveCheckpoint(_checkpointProgress);
+        }
+
+        private void CaptureCorruption()
+        {
+            if (_corruption != null && _corruption.Context != null)
+                _currentProgress.corruption = _corruption.CaptureProgress();
+        }
+
         public void OnCheckPointReached(CheckpointTrigger trigger)
         {
             EnsureInitialized(trigger.gameObject.scene);
@@ -315,6 +346,7 @@ namespace Arcatech.SaveSystem
             if (showDebugs) Debug.Log($"Checkpoint reached: {trigger.name}");
 
             _currentProgress.setFlags = CaptureFlags();
+            CaptureCorruption();
             // Урон и ремонт не вызывают событие изменения инвентаря.
             var inventory = _currentProgress.currentInventory;
             if (inventory != null && _player != null && _player.TryGetComponent<SuitDamageComponent>(out var suit)
@@ -386,8 +418,13 @@ namespace Arcatech.SaveSystem
         private void ReloadLevel()
         {
             _levelFinished = true; // объекты выгружаемой сцены больше ничего не пишут
-            var index = SceneManager.GetActiveScene().buildIndex;
-            if (index >= 0) SceneManager.LoadScene(index);
+            var scene = SceneManager.GetActiveScene();
+            if (scene.buildIndex >= 0) SceneManager.LoadScene(scene.buildIndex);
+#if UNITY_EDITOR
+            else if (!string.IsNullOrEmpty(scene.path))
+                UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(
+                    scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+#endif
             else SceneManager.LoadScene(_currentLevelID);
         }
 
@@ -435,6 +472,10 @@ namespace Arcatech.SaveSystem
                                    : result.score > previous.bestScore);
 
             MergeFindingsIntoMeta(meta);
+            CaptureCorruption();
+            if (_currentProgress.corruption.HasValue)
+                meta.maxCorruptionReached = Mathf.Max(meta.maxCorruptionReached,
+                    _currentProgress.corruption.Value.maxReached);
             if (_player != null && _player.TryGetComponent<SuitDamageComponent>(out var suit)
                 && !string.IsNullOrEmpty(suit.CostumeID))
             {

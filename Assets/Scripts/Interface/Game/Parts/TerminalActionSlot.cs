@@ -19,6 +19,11 @@ namespace Arcatech.UI
         [SerializeField] private TextMeshProUGUI key;
         [SerializeField] private InputPrompt prompt;
         [SerializeField] private Shader bindingGlyphShader;
+        [Header("Indicator colors")]
+        [SerializeField] private UIColorRole readyIndicatorRole = UIColorRole.ArcaCyan;
+        [SerializeField] private UIColorRole unavailableIndicatorRole = UIColorRole.Locked;
+        [SerializeField] private UIColorRole missingEnergyIndicatorRole = UIColorRole.AlertRed;
+        [SerializeField] private UIColorRole rechargingIndicatorRole = UIColorRole.CrystalAmber;
         [Header("Hotkey plate")]
         [SerializeField, Min(0f)] private float keyWidthPadding = 8f;
         [SerializeField, Min(1f)] private float minimumKeyWidth = 32f;
@@ -26,6 +31,7 @@ namespace Arcatech.UI
 
         private readonly ArcatechPalette fallback = new();
         private IUsable usable;
+        private bool inspecting;
         private EntityStatsComponent stats;
         private UnitInputsComponent inputs;
         private UnitActionType action;
@@ -38,8 +44,9 @@ namespace Arcatech.UI
         private Material neutralGlyphMaterial;
 
         internal void Bind(UnitActionType type, IUsable content, EntityStatsComponent ownerStats,
-            UnitInputsComponent ownerInputs)
+            UnitInputsComponent ownerInputs, bool inspection = false)
         {
+            inspecting = inspection;
             action = type;
             usable = content;
             stats = ownerStats;
@@ -81,6 +88,10 @@ namespace Arcatech.UI
         {
             var theme = UITheme.Default;
             var palette = theme ? theme.Palette : fallback;
+            Color readyIndicatorColor = UITheme.GetColor(palette, readyIndicatorRole, fallback.ArcaCyan);
+            Color unavailableIndicatorColor = UITheme.GetColor(palette, unavailableIndicatorRole, fallback.Locked);
+            Color missingEnergyIndicatorColor = UITheme.GetColor(palette, missingEnergyIndicatorRole, fallback.AlertRed);
+            Color rechargingIndicatorColor = UITheme.GetColor(palette, rechargingIndicatorRole, fallback.CrystalAmber);
             var gateway = PlayerInputGateway.Instance;
             var liveActions = gateway ? gateway.Actions : null;
             if (liveActions != actions)
@@ -91,7 +102,7 @@ namespace Arcatech.UI
 
             bool missingEnergy = false;
             bool affordable = !stats || stats.CanApplyCost(usable.GetCost, out missingEnergy);
-            bool ready = affordable && inputAction is { enabled: true } && inputs &&
+            bool ready = inspecting || affordable && inputAction is { enabled: true } && inputs &&
                 inputs.CanStartUsable(usable, action);
             int capacity = Mathf.Max(0, usable.MaxCharges);
             int count = Mathf.Clamp(usable.CurrentCharges, 0, capacity);
@@ -99,13 +110,16 @@ namespace Arcatech.UI
             float remaining = usable.CurrentCooldown;
             bool recovering = duration > 0f && remaining > 0f;
             bool pulseLit = Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.3f;
+            Color indicatorColor = missingEnergy ? missingEnergyIndicatorColor :
+                recovering ? (pulseLit ? rechargingIndicatorColor : unavailableIndicatorColor) :
+                ready ? readyIndicatorColor : unavailableIndicatorColor;
 
             ApplyGlyphTint();
             key.color = ready ? palette.TextPrimary : palette.TextSecondary;
             icon.color = ready ? Color.white : new Color(0.64f, 0.66f, 0.70f, 1f);
             energyHatch.enabled = missingEnergy && icon.sprite;
-            energyHatch.color = palette.AlertRed;
-            shell.SetAccent(missingEnergy ? palette.AlertRed : ready ? palette.ArcaCyan : palette.Locked);
+            energyHatch.color = missingEnergyIndicatorColor;
+            shell.SetAccent(indicatorColor);
             keyPlate.color = palette.BaseBackground;
 
             if (fittedKey != key.text)
@@ -119,7 +133,7 @@ namespace Arcatech.UI
             }
 
             cooldownArc.enabled = recovering;
-            cooldownArc.color = missingEnergy ? palette.AlertRed : palette.ArcaCyan;
+            cooldownArc.color = indicatorColor;
             float progress = recovering ? 1f - Mathf.Clamp01(remaining / duration) : 0f;
             cooldownArc.SetProgress(progress, progress);
 
@@ -136,9 +150,7 @@ namespace Arcatech.UI
 
             int lit = (int)((long)count * segments / capacity);
             if (recovering && lit < segments && pulseLit) lit++;
-            charges.color = missingEnergy
-                ? (pulseLit ? palette.AlertRed : palette.Locked)
-                : palette.ArcaCyan;
+            charges.color = indicatorColor;
             float fill = (float)lit / segments;
             charges.SetProgress(fill, fill);
         }

@@ -1,10 +1,11 @@
-﻿namespace Arcatech.SaveSystem
+namespace Arcatech.SaveSystem
 {
     public enum ProgressItemState
     {
         Default,
         Completed,
-        Failed
+        Failed,
+        Used
     }
 
     /// <summary>Тип объекта прогресса. Нужен для подсчёта рейтинга

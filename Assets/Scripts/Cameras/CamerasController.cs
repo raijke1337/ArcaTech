@@ -31,10 +31,10 @@ namespace Arcatech.Cameras
         [Header("Preset views")]
         [SerializeField] private CameraView[] views =
         {
-            new CameraView { horizontalAngle = 0f, verticalAxisValue = 45f },
-            new CameraView { horizontalAngle = 90f, verticalAxisValue = 45f },
-            new CameraView { horizontalAngle = 180f, verticalAxisValue = 45f },
-            new CameraView { horizontalAngle = 270f, verticalAxisValue = 45f }
+            new CameraView { horizontalAngle = 45f, verticalAxisValue = 59.9f },
+            new CameraView { horizontalAngle = 135f, verticalAxisValue = 59.9f },
+            new CameraView { horizontalAngle = 225f, verticalAxisValue = 59.9f },
+            new CameraView { horizontalAngle = 315f, verticalAxisValue = 59.9f }
         };
         public enum CameraViewType
         {

@@ -76,32 +76,41 @@ half4 ArcaFacetFrag(ArcaFacetVaryings input) : SV_Target
 #if defined(ARCA_BIOCRYSTAL)
     half specStrength = Max3(toon.specColor.r, toon.specColor.g, toon.specColor.b);
     half rimStrength = Max3(toon.rimColor.r, toon.rimColor.g, toon.rimColor.b);
+    // A world-space object phase keeps individual crystal clusters out of sync.
+    float3 crystalOrigin = GetObjectToWorldMatrix()._m03_m13_m23;
+    float pulsePhase = _Time.y * _ResonancePulseFrequency * TWO_PI
+                     + dot(crystalOrigin, float3(1.37, 0.71, 1.91));
+    half pulse = 1.0h + _ResonancePulseDepth * sin(pulsePhase);
+    float playerDistance = distance(crystalOrigin, _ArcaCrystalResonanceOrigin.xyz);
+    half proximity = 1.0h - smoothstep(_ArcaCrystalResonanceNear,
+        max(_ArcaCrystalResonanceNear + 0.01, _ArcaCrystalResonanceOrigin.w), playerDistance);
+    half proximityResonance = _ArcaCrystalResonance * proximity * step(0.01, _ArcaCrystalResonanceOrigin.w);
 
     if (_PaletteMode > 0.5)
     {
-        // UV0 points at the bottom palette row. The aligned upper row stores
-        // the resonant tint and its alpha is the per-swatch live mask.
+        // Keep the cyan palette even at full resonance. Upper-row alpha
+        // selects the swatches that can emit through the crack mask.
         half4 resonantSample = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv + float2(0, 0.5));
-        half resonance = saturate(_Resonance) * _CanResonate * resonantSample.a;
-        half3 paletteTint = lerp(baseSample.rgb, resonantSample.rgb, resonance);
+        half resonance = saturate(max(_Resonance, proximityResonance)) * _CanResonate * resonantSample.a;
+        half3 paletteTint = baseSample.rgb;
         surface.albedo = paletteTint * _BaseColor.rgb;
 
         // The palette determines which surfaces can resonate. The second UV set
         // lets the emission map place a localized glow inside each crystal facet.
         half coreMask = saturate(emissionMap.r);
         half3 idleGlow = baseSample.rgb * baseSample.a * _PaletteIdleEmission * coreMask;
-        half3 coreTint = lerp(resonantSample.rgb, half3(1, 1, 1), coreMask * coreMask * 0.6h);
-        half3 resonanceGlow = coreTint * (_ResonanceEmission * coreMask);
-        emission = lerp(idleGlow, resonanceGlow, resonance);
+        half3 coreTint = _ResonanceColor.rgb;
+        half crackGlow = sqrt(coreMask) * _ResonanceEmission * pulse;
+        emission = idleGlow * (1.0h - resonance) + coreTint * (crackGlow * resonance);
 
         toon.specColor = paletteTint * specStrength;
         toon.rimColor = paletteTint * rimStrength;
     }
     else
     {
-        half resonance = saturate(_Resonance) * _CanResonate * saturate(emissionMap.r);
+        half resonance = saturate(max(_Resonance, proximityResonance)) * _CanResonate * saturate(emissionMap.r);
         albedoTint = lerp(albedoTint, _ResonanceColor.rgb, resonance);
-        half3 resonanceGlow = _ResonanceColor.rgb * _ResonanceEmission;
+        half3 resonanceGlow = _ResonanceColor.rgb * (_ResonanceEmission * pulse);
         emission = lerp(emission, resonanceGlow, resonance);
         surface.albedo = baseSample.rgb * albedoTint;
 

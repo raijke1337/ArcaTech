@@ -12,7 +12,6 @@ namespace Arcatech
         private Animator animator;
         private readonly Dictionary<AnimationClip, AnimationClip> defaults = new();
         private readonly List<KeyValuePair<AnimationClip, AnimationClip>> changes = new();
-
         public static AnimatorClipOverrides For(Animator animator)
         {
             if (animator == null || animator.runtimeAnimatorController == null) return null;

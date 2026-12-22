@@ -16,6 +16,8 @@ Shader "ARCA/Biocrystal"
         _Resonance ("Resonance", Range(0.0, 1.0)) = 0.0
         _ResonanceColor ("Resonance Tint", Color) = (1, 0.309804, 0.639216, 1)
         _ResonanceEmission ("Resonance Emission", Range(0.0, 4.0)) = 0.75
+        _ResonancePulseFrequency ("Pulse Frequency (Hz)", Range(0.0, 3.0)) = 0.65
+        _ResonancePulseDepth ("Pulse Depth", Range(0.0, 1.0)) = 0.55
         [ToggleUI] _CanResonate ("Can Resonate", Float) = 1.0
 
         [Header(Toon Lighting)]
@@ -55,6 +57,8 @@ Shader "ARCA/Biocrystal"
             float _PaletteIdleEmission;
             float _Resonance;
             float _ResonanceEmission;
+            float _ResonancePulseFrequency;
+            float _ResonancePulseDepth;
             float _CanResonate;
             float _StepThreshold;
             float _SpecSize;

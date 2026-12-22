@@ -35,4 +35,9 @@ float4 _ArcaCutoutParams;     // x - мягкость края (м), y - мин.
 // неё тень (персонажи и враги), остальные тени от фонаря сохраняются.
 float4 _ArcaLanternPosition;  // xyz - позиция лампы, w = 1 -> активно
 
+float _ArcaCrystalResonance;
+float4 _ArcaCrystalResonanceOrigin; // xyz: player position, w: outer distance
+float _ArcaCrystalResonanceNear;
+half4 _ArcaArmorGlowColor;
+
 #endif // ARCA_GLOBALS_INCLUDED

@@ -107,6 +107,7 @@ namespace Arcatech.UI
             {
                 ItemSlot.MeleeWeap => "MELEE WEAPON",
                 ItemSlot.RangedWeap => "RANGED WEAPON",
+                ItemSlot.Plugin => "SUIT PLUGIN",
                 ItemSlot.None => "EQUIPMENT",
                 _ => item.Slot.ToString().ToUpperInvariant()
             };

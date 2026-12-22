@@ -8,6 +8,7 @@ namespace Arcatech.Items
     {
         internal int? SuitHealth;
         internal SuitDurability Durability => ((EquipSO)Config).durability;
+        public CorruptionPluginSO CorruptionPlugin => Config as CorruptionPluginSO;
 
         public Equipment (EquipSO cfg, BaseGameEntityComponent ow) : base (cfg,ow)
         {

@@ -21,8 +21,8 @@ namespace Arcatech.SaveSystem
     {
         [SerializeField] private SaveService service;
         [SerializeField, ReadOnlyText] private int settingsVersion = 1;
-        [SerializeField, ReadOnlyText] private int metaVersion = 1;
-        [SerializeField, ReadOnlyText] private int checkpointVersion = 1;
+        [SerializeField, ReadOnlyText] private int metaVersion = 2;
+        [SerializeField, ReadOnlyText] private int checkpointVersion = 2;
         [SerializeField] private bool showDebugs = false;
         [SerializeField] private float settingsSaveDebounceSeconds = 0.5f;
 
@@ -119,6 +119,13 @@ namespace Arcatech.SaveSystem
         private void MigrateIfNeeded<T>(T data, int currentVersion) where T : VersionedSaveData
         {
             if (data.version == currentVersion) return;
+            // Version 1 saves receive the defaults for the added fields on deserialization.
+            if (data.version == 1 && currentVersion == 2 &&
+                (data is MetaProgressData || data is LevelProgressData))
+            {
+                data.version = currentVersion;
+                return;
+            }
             // TODO: реализовать реальную миграцию по мере изменения формата.
             Debug.LogWarning($"{typeof(T).Name} version mismatch: file={data.version}, code={currentVersion}. " +
                               "No migration implemented yet - using data as-is.");

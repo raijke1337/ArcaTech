@@ -331,6 +331,18 @@ namespace Arcatech.Units
             return true;
         }
 
+        // A background action must never consume a buffered command.
+        internal bool TryTransitionFromDefault(StateTransition transition)
+        {
+            if (Paused || _killed || HasPendingCommand || _currentState == null ||
+                _currentState != _defaultState || context.HasPendingCommand ||
+                context.StunnedState || context.InInteraction || context.DeadState ||
+                !CanTakeTransition(transition, _currentState.CanExitState(context))) return false;
+
+            CommitTransition(transition);
+            return true;
+        }
+
         void CommitTransition(StateTransition transition)
         {
             if (transition == null ||

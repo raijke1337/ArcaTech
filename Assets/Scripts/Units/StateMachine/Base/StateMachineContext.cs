@@ -21,6 +21,8 @@ namespace Arcatech.Units
 
         [CanBeNull] public EntityStatsComponent Stats;
 
+        [CanBeNull] public CorruptionContext Corruption { get; internal set; }
+
         [CanBeNull] public IMove[] Movers;
         [CanBeNull] public IMove RootMover;
 

@@ -21,7 +21,8 @@
         StartStopLeft = 22,
         StartStopRight = 23,
 
-        DamageInterrupt =30
+        DamageInterrupt = 30,
+        Sheathe = 40
     }
 
     /// <summary>

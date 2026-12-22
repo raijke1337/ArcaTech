@@ -1,8 +1,7 @@
-﻿namespace Arcatech.Items
+namespace Arcatech.Items
 {
     public interface IDrawItemsStrategyProvider
     {
-        public IDrawItemStrategy GetDrawStrategy { get ;}
-        public bool NeedsRedraw { get; }
+        event System.Action<IDrawItemStrategy> DrawStrategyRequested;
     }
 }

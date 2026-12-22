@@ -60,6 +60,7 @@ namespace Arcatech.Units.Control
 
         protected override void CustomRotationMode(float deltaTime)
         {
+            UpdateStandingRotation();
             if (UseRootMotion)
             {
                 RotateWithRootMotion();
@@ -197,10 +198,12 @@ namespace Arcatech.Units.Control
         private int drI;
         private int linVelH;
 
-        private bool isStandingRotating;
+        private static readonly int SignedAngleHash = Animator.StringToHash("SignedAngle");
+        private static readonly int IdleHash = Animator.StringToHash("Idle");
+        private bool standingTurnRequested;
 
         [Header("animator setting")] [SerializeField]
-        private float minCrossYToRotate = 0.15f;
+        [Range(10f, 180f)] private float minCrossYToRotate = 35f;
 
         protected override void OnEnable()
         {
@@ -215,6 +218,7 @@ namespace Arcatech.Units.Control
             smI = Animator.StringToHash(sm);
             vmI = Animator.StringToHash(vm);
             drI = Animator.StringToHash(dr);
+            standingTurnRequested = false;
 
             linVelH = Animator.StringToHash(linVeloc);
             _startSpeed = maxWalkSpeed;
@@ -229,7 +233,6 @@ namespace Arcatech.Units.Control
             UpdateMovementBlend();    // ForwardMove / SideMove
             UpdateLinearSpeed();      // LinearVelocity
             UpdateVerticalSpeed();    // VerticalMove
-            UpdateStandingRotation(); // DoStandingRotation trigger
         }
 
         private void UpdateLinearSpeed()
@@ -266,13 +269,6 @@ namespace Arcatech.Units.Control
                     animator.SetFloat(fmI, 0f);
                     animator.SetFloat(smI, 0f);
                 }
-
-                // Активное движение всегда «съедает» поворот на месте
-                if (isStandingRotating)
-                {
-                    animator.ResetTrigger(drI);
-                    isStandingRotating = false;
-                }
             }
             else
             {
@@ -283,20 +279,28 @@ namespace Arcatech.Units.Control
 
         private void UpdateStandingRotation()
         {
-            // Условия старта поворота на месте:
-            // 1. Стоим на месте (UpdateMovementBlend это уже проверил)
-            // 2. На земле
-            // 3. Отклонение прицела от форварда превышает порог
-            if (!ShouldRotateWhileStanding()) return;
-
-            float signedAngle = ComputeSignedAngleToAim();
-            if (ShouldRotateWhileStanding())
+            // Sample before RotateTowards reduces the remaining angle.
+            bool canTurn = !UseRootMotion && CanAim && IsGrounded &&
+                           MovementVector.sqrMagnitude <= 0.0001f;
+            float angle = canTurn ? ComputeSignedAngleToAim() : 0f;
+            if (standingTurnRequested)
             {
-                animator.SetTrigger(drI);
-                isStandingRotating = true;
+                if (!canTurn || Mathf.Abs(angle) <= 8f)
+                {
+                    animator.ResetTrigger(drI);
+                    standingTurnRequested = false;
+                }
+                return;
             }
-            if (signedAngle <= 0.01f)
-                isStandingRotating = false;
+
+            if (!canTurn || Mathf.Abs(angle) < minCrossYToRotate ||
+                animator.IsInTransition(0) ||
+                animator.GetCurrentAnimatorStateInfo(0).shortNameHash != IdleHash)
+                return;
+
+            animator.SetFloat(SignedAngleHash, angle);
+            animator.SetTrigger(drI);
+            standingTurnRequested = true;
         }
 
         private float ComputeSignedAngleToAim()
@@ -307,17 +311,6 @@ namespace Arcatech.Units.Control
             if (flatAim.sqrMagnitude < 0.0001f) return 0f;
 
             return Vector3.SignedAngle(GetForwardVector(), flatAim.normalized, Vector3.up);
-        }
-
-        private bool ShouldRotateWhileStanding()
-        {
-            if (!IsGrounded) return false;
-            if (MovementVector != Vector3.zero) return false;
-
-            // AimDirection — единичный вектор; угол между forward и направлением прицела
-            Vector3 flatAim = AimDirection; flatAim.y = 0;
-            float signedAngle = Vector3.SignedAngle(GetForwardVector(), flatAim, Vector3.up);
-            return Mathf.Abs(signedAngle) > minCrossYToRotate;
         }
 
         #endregion

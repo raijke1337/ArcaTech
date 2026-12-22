@@ -113,6 +113,14 @@ namespace Arcatech.Managers
 
         #region game dialogues and texts
 
+        public HealingStationChoiceWindow ShowHealingStationChoice(BaseGameEntityComponent player,
+            HealingStationProcedure alternative, float current, float destination,
+            Action<HealingStationProcedure?> onComplete)
+        {
+            if (!uiCanvas) uiCanvas = GetComponentInParent<Canvas>();
+            return HealingStationChoiceWindow.Open(uiCanvas, player, alternative, current, destination, onComplete);
+        }
+
         public void ShowDialoguePart(DialoguePart dialogue, UnityAction onDialogueCompleted = null)
         {
             if (!dialogue || !showDialogues) return;
