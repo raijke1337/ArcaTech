@@ -13,6 +13,9 @@ namespace Arcatech.Items
         [SerializeField] List<EquipSO> Equipment;
         [SerializeField, Space] SerializedDictionary<ItemSO,int> Inventory;
 
+        public IReadOnlyList<EquipSO> EquipmentConfigs => Equipment;
+        public IReadOnlyDictionary<ItemSO, int> InventoryConfigs => Inventory;
+
         public List<Item> GetEquipment(BaseGameEntityComponent owner)
         {
             List<Item> equipList = new List<Item>();

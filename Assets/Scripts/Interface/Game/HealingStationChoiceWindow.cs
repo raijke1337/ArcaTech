@@ -22,6 +22,18 @@ namespace Arcatech.UI
         public static HealingStationChoiceWindow Open(Canvas canvas, BaseGameEntityComponent player,
             HealingStationProcedure alternative, float current, float destination, Action<HealingStationProcedure?> onComplete)
         {
+            return OpenWindow(canvas, player, onComplete, window => window.Build(alternative, current, destination));
+        }
+
+        public static HealingStationChoiceWindow OpenConfirmation(Canvas canvas, BaseGameEntityComponent player,
+            string prompt, Action<bool> onComplete)
+        {
+            return OpenWindow(canvas, player, choice => onComplete(choice.HasValue), window => window.BuildConfirmation(prompt));
+        }
+
+        private static HealingStationChoiceWindow OpenWindow(Canvas canvas, BaseGameEntityComponent player,
+            Action<HealingStationProcedure?> onComplete, Action<HealingStationChoiceWindow> build)
+        {
             if (!canvas || !player) return null;
 
             var obj = new GameObject("Healing station procedure", typeof(RectTransform), typeof(Image));
@@ -41,7 +53,7 @@ namespace Arcatech.UI
             window.open = true;
             window.openedFrame = Time.frameCount;
             window.previousSelection = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
-            window.Build(alternative, current, destination);
+            build(window);
             window.input?.DisableAllInput();
             return window;
         }
@@ -74,6 +86,24 @@ namespace Arcatech.UI
             LinkNavigation(special, heal, cancel);
             LinkNavigation(cancel, special, heal);
             if (EventSystem.current) heal.Select();
+        }
+
+        private void BuildConfirmation(string prompt)
+        {
+            var palette = UITheme.Default ? UITheme.Default.Palette : new ArcatechPalette();
+            var panel = MessageUI.Shell(transform);
+            panel.rectTransform.anchorMin = panel.rectTransform.anchorMax = panel.rectTransform.pivot = Vector2.one * 0.5f;
+            panel.rectTransform.sizeDelta = new Vector2(520f, 206f);
+            panel.rectTransform.anchoredPosition = Vector2.zero;
+            var label = MessageUI.Label(panel.transform, 24, 18, 472, 40, 24, prompt);
+            label.color = palette.ResonanceMagenta;
+            Button confirm = Option(panel.transform, 24, 76, 472, 44, "CONFIRM", string.Empty,
+                palette.ArcaCyan, () => Finish(HealingStationProcedure.Healing));
+            Button cancel = Option(panel.transform, 24, 138, 472, 44, "CANCEL", string.Empty,
+                palette.TextSecondary, () => Finish(null));
+            LinkNavigation(confirm, cancel, cancel);
+            LinkNavigation(cancel, confirm, confirm);
+            if (EventSystem.current) cancel.Select();
         }
 
         private static Button Option(Transform parent, float x, float y, float width, float height,

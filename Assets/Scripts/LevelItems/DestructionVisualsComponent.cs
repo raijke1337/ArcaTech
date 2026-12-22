@@ -117,8 +117,8 @@ namespace Arcatech
             var center = pose.TransformPoint(box.center);
             var rotation = pose.rotation;
             var geometry = new BoxFragmentMesh(pose, center, rotation, size, cutMaterial);
-            foreach (var bounds in SplitBox(size, Mathf.Clamp(fragmentCount, 2, 24)))
-                SpawnPiece(source, geometry.Slice(bounds), bounds, center, rotation, carry, false);
+            foreach (var bounds in SplitBox(geometry.Size, Mathf.Clamp(fragmentCount, 2, 24)))
+                SpawnPiece(source, geometry.Slice(bounds), bounds, center, rotation, carry, geometry.IncludesSkinnedMeshes);
         }
 
         private async void SplitArmorAsync(GameObject source, BoxFragmentMesh geometry, Vector3 center,

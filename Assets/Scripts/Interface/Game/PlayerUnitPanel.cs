@@ -17,8 +17,8 @@ namespace Arcatech.UI
     public class PlayerUnitPanel : ValidatedMonoBehaviour, IUnitInventoryView, IStatUpdatesViewer, IUnitCommandPerformer
     {
         [SerializeField, Child] protected PlayerBarUsablesIconsContainerManager usablesIcons;
-        [SerializeField, Child] protected BarsContainersManager barsManager;
-        [SerializeField, Child] protected OverchargeUIMain overcharge;
+       // [SerializeField, Child] protected BarsContainersManager barsManager;
+       // [SerializeField, Child] protected OverchargeUIMain overcharge;
         [SerializeField] protected InventoryNotificationWindow inventoryNotification;
         [SerializeField] protected EquipmentNotificationWindow equipsNotification;
         [SerializeField,Self] PanelAnimator panelAnimator;
@@ -68,7 +68,7 @@ namespace Arcatech.UI
                 _st = _player.GetComponent<EntityStatsComponent>();
                 if (_st != null)
                 {
-                    if (!terminal) _st.RegisterStatsViewer(barsManager);
+                  //  if (!terminal) _st.RegisterStatsViewer(barsManager);
                     _st.RegisterStatsViewer(this);
                 }
                 else
@@ -113,7 +113,7 @@ namespace Arcatech.UI
         {
             if (_st)
             {
-                if (!terminal) _st.UnregisterStatsViewer(barsManager);
+                //if (!terminal) _st.UnregisterStatsViewer(barsManager);
                 _st.UnregisterStatsViewer(this);
             }
             if (_inputs) _inputs.UnregisterCommandHandler(this);
@@ -143,47 +143,47 @@ namespace Arcatech.UI
                 return;
             }
     
-            if (_usablesCasterComponent != null)
-            {
-                if (_usablesCasterComponent.GetUsables.Keys.
-                    Intersect(UIReferences.ShownUsableTypes).
-                    Any())
-                {
-                    usablesIcons.gameObject.SetActive(true);
-                    usablesIcons.LoadIcons(_usablesCasterComponent.GetUsables);
-                    usablesIcons.Animator.Show();
-                    return;
-                }
-            }
-    
-            // Используем условие для предотвращения повторного вызова Hide
-            if (usablesIcons.gameObject.activeSelf)
-            {
-                usablesIcons.Animator.Hide();
-            }
+            // if (_usablesCasterComponent != null)
+            // {
+            //     if (_usablesCasterComponent.GetUsables.Keys.
+            //         Intersect(UIReferences.ShownUsableTypes).
+            //         Any())
+            //     {
+            //         usablesIcons.gameObject.SetActive(true);
+            //         usablesIcons.LoadIcons(_usablesCasterComponent.GetUsables);
+            //         usablesIcons.Animator.Show();
+            //         return;
+            //     }
+            // }
+            //
+            // // Используем условие для предотвращения повторного вызова Hide
+            // if (usablesIcons.gameObject.activeSelf)
+            // {
+            //     usablesIcons.Animator.Hide();
+            // }
         }
 
         void SetupOvercharge()
         {
             if (terminal) return;
-            _tailsOverchargeModule ??= _player.GetComponent<TailsOverchargeModule>();
-    
-            if (_tailsOverchargeModule != null && 
-                barsManager.TryGetResourceBar(ResourceStatType.Energy, out var b) &&
-                _st.TryGetMax(ResourceStatType.Energy, out var v) &&
-                v > 0)
-            {
-                overcharge.gameObject.SetActive(true);
-                overcharge.SetDataSource(_tailsOverchargeModule);
-                overcharge.Animator.Show();
-            }
-            else
-            {
-                if (overcharge.gameObject.activeSelf)
-                {
-                    overcharge.Animator.Hide();
-                }
-            }
+            // _tailsOverchargeModule ??= _player.GetComponent<TailsOverchargeModule>();
+            //
+            // if (_tailsOverchargeModule != null && 
+            //     barsManager.TryGetResourceBar(ResourceStatType.Energy, out var b) &&
+            //     _st.TryGetMax(ResourceStatType.Energy, out var v) &&
+            //     v > 0)
+            // {
+            //     overcharge.gameObject.SetActive(true);
+            //     overcharge.SetDataSource(_tailsOverchargeModule);
+            //     overcharge.Animator.Show();
+            // }
+            // else
+            // {
+            //     if (overcharge.gameObject.activeSelf)
+            //     {
+            //         overcharge.Animator.Hide();
+            //     }
+            // }
         }
         
         #region interface

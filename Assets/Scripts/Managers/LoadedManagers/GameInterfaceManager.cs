@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -40,7 +40,6 @@ namespace Arcatech.Managers
         [SerializeField] private PlayerUnitPanel playerPanel;
         [SerializeField] private MiniGameWindow miniGameWindow;
         [SerializeField] private MinigamePanel minigamePanel;
-        [SerializeField] private EquipmentNotificationWindow inspectItemCard;
         // [SerializeField] public Transform miniGame;
 
         [Space] [SerializeField] private bool showTooltip = true;
@@ -112,6 +111,13 @@ namespace Arcatech.Managers
         }
 
         #region game dialogues and texts
+
+        public HealingStationChoiceWindow ShowInteractionConfirmation(BaseGameEntityComponent player,
+            string prompt, Action<bool> onComplete)
+        {
+            if (!uiCanvas) uiCanvas = GetComponentInParent<Canvas>();
+            return HealingStationChoiceWindow.OpenConfirmation(uiCanvas, player, prompt, onComplete);
+        }
 
         public HealingStationChoiceWindow ShowHealingStationChoice(BaseGameEntityComponent player,
             HealingStationProcedure alternative, float current, float destination,

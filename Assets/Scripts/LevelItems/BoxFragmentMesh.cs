@@ -14,6 +14,9 @@ namespace Arcatech
         private readonly bool _fillBoxCuts;
         private readonly bool _rimCuts;
 
+        internal Vector3 Size => _box.size;
+        internal bool IncludesSkinnedMeshes { get; }
+
         internal BoxFragmentMesh(Transform root, Vector3 center, Quaternion rotation, Vector3 size, Material cutMaterial)
         {
             _box = new Bounds(Vector3.zero, size);
@@ -28,7 +31,40 @@ namespace Arcatech
                         worldToBox * filter.transform.localToWorldMatrix);
             }
 
-            _fillBoxCuts = _surfaces.Count == 0 || CoversBoxFaces();
+            foreach (var skin in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!skin.enabled || !skin.sharedMesh) continue;
+                var baked = new Mesh();
+                try
+                {
+                    skin.BakeMesh(baked);
+                    CaptureSurface(baked, DamageFeedbackComponent.GetFragmentMaterials(skin),
+                        worldToBox * skin.transform.localToWorldMatrix);
+                    IncludesSkinnedMeshes = true;
+                }
+                finally
+                {
+                    if (Application.isPlaying) Object.Destroy(baked);
+                    else Object.DestroyImmediate(baked);
+                }
+            }
+
+            if (IncludesSkinnedMeshes)
+            {
+                // A gameplay hitbox may cover only part of an animated model. Keep all
+                // visible surfaces, including static attachments, in the slicing volume.
+                var extents = _box.extents;
+                foreach (var surface in _surfaces)
+                    foreach (var vertex in surface.Vertices)
+                    {
+                        var p = vertex.Position;
+                        extents = Vector3.Max(extents, new Vector3(Mathf.Abs(p.x), Mathf.Abs(p.y), Mathf.Abs(p.z)));
+                    }
+                _box = new Bounds(Vector3.zero, extents * 2f);
+                _rimCuts = cutMaterial != null;
+            }
+            else
+                _fillBoxCuts = _surfaces.Count == 0 || CoversBoxFaces();
         }
 
         internal BoxFragmentMesh(SkinnedMeshRenderer skin, Mesh baked, Vector3 center, Vector3 size, Material cutMaterial)

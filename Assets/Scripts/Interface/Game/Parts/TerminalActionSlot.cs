@@ -1,6 +1,8 @@
 using Arcatech.Managers;
 using Arcatech.Stats;
 using Arcatech.Units.Control;
+using Arcatech.Usables;
+using Arcatech.Texts;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -31,6 +33,7 @@ namespace Arcatech.UI
 
         private readonly ArcatechPalette fallback = new();
         private IUsable usable;
+        private IActionIconContent chargeView;
         private bool inspecting;
         private EntityStatsComponent stats;
         private UnitInputsComponent inputs;
@@ -49,12 +52,29 @@ namespace Arcatech.UI
             inspecting = inspection;
             action = type;
             usable = content;
+            chargeView = content;
             stats = ownerStats;
             inputs = ownerInputs;
+            BindVisuals(type, content.Description);
+        }
+
+        internal void BindInspection(UnitActionType type, SerializedUsableStrategy config)
+        {
+            inspecting = true;
+            action = type;
+            usable = null;
+            chargeView = config.settings.charge ? config.settings.charge.Deserialize() : null;
+            stats = null;
+            inputs = null;
+            BindVisuals(type, config.description);
+        }
+
+        private void BindVisuals(UnitActionType type, Description description)
+        {
             UIReferences.ActionPaths.TryGetValue(type, out actionPath);
             actions = null;
             inputAction = null;
-            icon.sprite = content.Description?.Picture;
+            icon.sprite = description?.Picture;
             icon.enabled = icon.sprite;
             prompt.Bind(actionPath);
             Refresh();
@@ -62,7 +82,7 @@ namespace Arcatech.UI
 
         private void LateUpdate()
         {
-            if (usable != null) Refresh();
+            if (usable != null || inspecting) Refresh();
         }
 
         private void OnDestroy()
@@ -104,10 +124,10 @@ namespace Arcatech.UI
             bool affordable = !stats || stats.CanApplyCost(usable.GetCost, out missingEnergy);
             bool ready = inspecting || affordable && inputAction is { enabled: true } && inputs &&
                 inputs.CanStartUsable(usable, action);
-            int capacity = Mathf.Max(0, usable.MaxCharges);
-            int count = Mathf.Clamp(usable.CurrentCharges, 0, capacity);
-            float duration = usable.Cooldown;
-            float remaining = usable.CurrentCooldown;
+            int capacity = Mathf.Max(0, chargeView?.MaxCharges ?? 0);
+            int count = Mathf.Clamp(chargeView?.CurrentCharges ?? 0, 0, capacity);
+            float duration = chargeView?.Cooldown ?? 0f;
+            float remaining = chargeView?.CurrentCooldown ?? 0f;
             bool recovering = duration > 0f && remaining > 0f;
             bool pulseLit = Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.3f;
             Color indicatorColor = missingEnergy ? missingEnergyIndicatorColor :

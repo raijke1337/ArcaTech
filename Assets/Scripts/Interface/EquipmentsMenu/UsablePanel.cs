@@ -1,4 +1,5 @@
 using Arcatech.Texts;
+using Arcatech.Usables;
 using KBCore.Refs;
 using UnityEngine;
 
@@ -15,6 +16,12 @@ namespace Arcatech.UI
             slot.Bind(action, data, null, null, inspection: true);
             titleText.text = data.Description.Title;
             descriptionText.text = data.Description.Text;   
+        }
+        public void SetInformation(SerializedUsableStrategy data, UnitActionType action)
+        {
+            slot.BindInspection(action, data);
+            titleText.text = data.description.Title;
+            descriptionText.text = data.description.Text;
         }
     }
 }

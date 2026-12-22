@@ -26,6 +26,9 @@ namespace Arcatech.Usables.Effects
         [Tooltip("Урон по костюму не проходит, пока цель неуязвима (например, во время переката).")]
         public bool respectInvulnerability = true;
 
+        [Tooltip("Play the armor damage reaction when the damage stage changes.")]
+        public bool playAnimation = true;
+
         // Мгновенный эффект: без длительности и со стаком Independent, иначе стандартные 3 секунды
         // и StackType.None отклоняли бы повторные попадания, пока предыдущий экземпляр «жив».
         private void Reset()
@@ -40,12 +43,14 @@ namespace Arcatech.Usables.Effects
         private readonly SuitDamageOperation _operation;
         private readonly int _points;
         private readonly bool _respectInvulnerability;
+        private readonly bool _playAnimation;
 
         public SuitDamageResult(AppliedSuitDamageEffect cfg) : base(cfg)
         {
             _operation = cfg.operation;
             _points = Mathf.Max(1, cfg.points);
             _respectInvulnerability = cfg.respectInvulnerability;
+            _playAnimation = cfg.playAnimation;
         }
 
         public override bool Validate(EffectContext ctx) =>
@@ -59,7 +64,7 @@ namespace Arcatech.Usables.Effects
             {
                 case SuitDamageOperation.Damage:
                     if (_respectInvulnerability && ctx.Target.Invulnerable) return;
-                    suit.Damage(_points);
+                    suit.Damage(_points, _playAnimation);
                     break;
                 case SuitDamageOperation.Repair:
                     suit.Repair(_points);

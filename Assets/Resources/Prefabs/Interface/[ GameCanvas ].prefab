@@ -639,13 +639,12 @@ MonoBehaviour:
   koWindow: {fileID: 5313848446409784776}
   fade: {fileID: 3653733515407347458}
   pauseWindow: {fileID: 442373809109579122}
-  pauseResumeButton: {fileID: 5387257540428721653}
+  pauseResumeButton: {fileID: 4683981437824348648}
   retryAtCheckpointButton: {fileID: 1433461852234835131}
   levelResultsWindow: {fileID: 2083138016154648154}
   playerPanel: {fileID: 6478478251734124112}
   miniGameWindow: {fileID: 3443207343387442323}
   minigamePanel: {fileID: 8857000959099741528}
-  inspectItemCard: {fileID: 8566327518651930660}
   showTooltip: 1
   floatingTooltip: {fileID: 2607128107979219707}
   tooltipController: {fileID: 5396673891177878727}
@@ -1097,22 +1096,6 @@ GameObject:
     type: 3}
   m_PrefabInstance: {fileID: 495259826523211037}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &5501399533730903090
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3300619794164879053}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c2bb580fbd71d2d1cd869c10b1c145ed, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
-  colorRole: 0
-  fontRole: 2
-  localAlpha: 1
-  backdrop: 0
 --- !u!114 &902026345404460116
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1206,6 +1189,22 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &5501399533730903090
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3300619794164879053}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2bb580fbd71d2d1cd869c10b1c145ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  colorRole: 0
+  fontRole: 2
+  localAlpha: 1
+  backdrop: 0
 --- !u!1 &6664386777550838673 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 6531112567380270732, guid: c1c84e390960cec43bb351b18b467522,
@@ -1225,8 +1224,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.UI.ItemNotificationWindow
   animator: {fileID: 680612193447228209}
-  text: {fileID: 902026345404460116}
-  textDisplayTime: 1
 --- !u!224 &8797106939711552054 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 8992032691202391851, guid: c1c84e390960cec43bb351b18b467522,
@@ -2019,6 +2016,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5195170341368273637, guid: 349de3d6f7f493247a760407f8014ed5,
         type: 3}
+      propertyPath: overcharge
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5195170341368273637, guid: 349de3d6f7f493247a760407f8014ed5,
+        type: 3}
       propertyPath: equipsNotification
       value: 
       objectReference: {fileID: 8566327518651930660}
@@ -2153,7 +2155,8 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: -4743142409917132941, guid: 349de3d6f7f493247a760407f8014ed5, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 349de3d6f7f493247a760407f8014ed5, type: 3}
@@ -4295,13 +4298,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4291d51050243604fb0f84754374569c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpankyBoy.JuiceUI.Free.PanelAnimator_Free
---- !u!224 &8449948803207822453 stripped
-RectTransform:
-  m_CorrespondingSourceObject: {fileID: 4577730462717055361, guid: c29c8644deb06bd4e97a6b1a29221d0a,
-    type: 3}
-  m_PrefabInstance: {fileID: 5387257540428721652}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &5387257540428721653 stripped
+--- !u!114 &4683981437824348648 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 847726203640437788, guid: c29c8644deb06bd4e97a6b1a29221d0a,
     type: 3}
@@ -4311,8 +4308,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: df10ca72fe654991b2019bf6600e0ff7, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.UI.TerminalButton
+--- !u!224 &8449948803207822453 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 4577730462717055361, guid: c29c8644deb06bd4e97a6b1a29221d0a,
+    type: 3}
+  m_PrefabInstance: {fileID: 5387257540428721652}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5805004730266540622
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -287,6 +287,10 @@ namespace Arcatech.UI
             panel.Refresh(state, meta.partsCount, meta.crystalDustCount, equipped);
         }
 
+        internal IEnumerable<EquipSO> GetUnlockedCostumes(MetaProgressData meta) =>
+            costumeEntries.Where(entry => entry.costume && GetState(entry, true, meta) == GalleryEntryState.Unlocked)
+                .Select(entry => entry.costume);
+
         private static GalleryEntryState GetState(GalleryEntry entry, bool isCostume, MetaProgressData meta)
         {
             var id = entry.BlueprintId;

@@ -38,6 +38,7 @@ namespace Arcatech.UI
         private LevelProgressData checkpoint;
         private LevelMapNode selected;
         private bool showingEquipment;
+        private LevelEquipmentPanel equipmentPanel;
 
         private void Start()
         {
@@ -47,6 +48,7 @@ namespace Arcatech.UI
             back.onClick.AddListener(ReturnToMain);
             equipment.onClick.AddListener(ToggleEquipment);
             start.onClick.AddListener(StartSelected);
+            equipmentPanel = LevelEquipmentPanel.Create((RectTransform)levelTitle.transform.parent, equipment);
             BuildMap();
         }
 
@@ -54,7 +56,7 @@ namespace Arcatech.UI
         {
             var events = EventSystem.current;
             if (events && !events.currentSelectedGameObject)
-                events.SetSelectedGameObject(selected ? selected.gameObject : back.gameObject);
+                events.SetSelectedGameObject(showingEquipment && equipmentPanel ? equipmentPanel.FirstSocket.gameObject : selected ? selected.gameObject : back.gameObject);
         }
 
         private void BuildMap()
@@ -177,7 +179,7 @@ namespace Arcatech.UI
                 mode = Navigation.Mode.Explicit,
                 selectOnLeft = left,
                 selectOnRight = right,
-                selectOnUp = selected ? selected.Button : null
+                selectOnUp = showingEquipment && equipmentPanel ? equipmentPanel.FirstSocket : selected ? selected.Button : null
             };
         }
 
@@ -190,36 +192,27 @@ namespace Arcatech.UI
 
         private void RefreshNotes()
         {
-            equipmentLabel.text = showingEquipment ? "Level info" : "Equipments";
-            notesTitle.text = showingEquipment ? "Current loadout" : "Missions";
+            equipmentLabel.text = showingEquipment ? "Level info" : "Equipment";
+            levelTitle.transform.parent.gameObject.SetActive(!showingEquipment);
             if (showingEquipment)
             {
-                var items = new List<string>();
-                if (!string.IsNullOrEmpty(meta.equippedCostumeID)) AppendEquipment(meta.equippedCostumeID, items);
-                if (meta.equippedLoadout != null)
-                    foreach (var id in meta.equippedLoadout) AppendEquipment(id, items);
-                notesBody.text = items.Count > 0 ? string.Join("\n", items.Distinct()) : "Default loadout";
+                equipmentPanel.Open(meta, GetTitle(selected.Level), IsCheckpoint(selected.Level));
             }
             else
             {
+                equipmentPanel.Close();
+                notesTitle.text = "Missions";
                 var missions = (selected.Level.Missions ?? System.Array.Empty<LevelMissionSO>())
                     .Where(m => m && m.Description)
                     .Select(m => string.IsNullOrWhiteSpace(m.Description.Text)
                         ? m.Description.Title : $"{m.Description.Title}\n{m.Description.Text}");
                 notesBody.text = string.Join("\n\n", missions);
+                notesTitle.gameObject.SetActive(!string.IsNullOrWhiteSpace(notesBody.text));
+                LayoutRebuilder.ForceRebuildLayoutImmediate(notes.content);
+                notes.verticalNormalizedPosition = 1f;
             }
-            notesTitle.gameObject.SetActive(!string.IsNullOrWhiteSpace(notesBody.text));
-            LayoutRebuilder.ForceRebuildLayoutImmediate(notes.content);
-            notes.verticalNormalizedPosition = 1f;
+            ConnectFooter();
         }
-
-        private static void AppendEquipment(string id, List<string> items)
-        {
-            if (!string.IsNullOrEmpty(id) && DataManager.Instance.TryGetItemConfig(id, out var item) &&
-                item.Description && !string.IsNullOrWhiteSpace(item.Description.Title))
-                items.Add(item.Description.Title);
-        }
-
         private void StartSelected()
         {
             if (selected && IsUnlocked(selected.Level)) GameManager.Instance.StartLevel(selected.Level);
