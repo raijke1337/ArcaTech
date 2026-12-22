@@ -27,6 +27,10 @@ namespace Arcatech.Rendering
 
         // Фонарь Тэйлы
         public static readonly int LanternPosition  = Shader.PropertyToID("_ArcaLanternPosition");
+        public static readonly int CrystalResonance = Shader.PropertyToID("_ArcaCrystalResonance");
+        public static readonly int CrystalResonanceOrigin = Shader.PropertyToID("_ArcaCrystalResonanceOrigin");
+        public static readonly int CrystalResonanceNear = Shader.PropertyToID("_ArcaCrystalResonanceNear");
+        public static readonly int ArmorGlowColor = Shader.PropertyToID("_ArcaArmorGlowColor");
 
         // Материал
         public static readonly int FadeAmount       = Shader.PropertyToID("_FadeAmount");

@@ -6,6 +6,8 @@ Shader "Custom/URP/EmissiveArmorGlow"
         [HDR] _BaseEmission ("Base Emission Color", Color) = (0, 2, 4, 1)
         _EmissionIntensity ("Emission Intensity", Range(0, 10)) = 2.0
         _BaseAlpha ("Base Alpha", Range(0, 1)) = 0.8
+        [ToggleUI] _UseArmorGlowColor ("Use Armor Glow Color", Float) = 0.0
+        _ArmorGlowDefaultColor ("Default Armor Glow", Color) = (0.160784, 0.843137, 1, 1)
         
         [Header(Energy Flow)]
         [HDR] _FlowColor ("Flow Color", Color) = (0, 4, 8, 1)
@@ -80,6 +82,7 @@ Shader "Custom/URP/EmissiveArmorGlow"
             #pragma fragment frag
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "../Common/ArcaGlobals.hlsl"
 
             struct Attributes
             {
@@ -101,6 +104,8 @@ Shader "Custom/URP/EmissiveArmorGlow"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseEmission;
+                half4 _ArmorGlowDefaultColor;
+                float _UseArmorGlowColor;
                 half4 _FlowColor;
                 half4 _CoolColor;
                 half4 _HotColor;
@@ -309,6 +314,10 @@ Shader "Custom/URP/EmissiveArmorGlow"
                     emission += _SurgeColor.rgb * surgeAmount;
                 }
                 
+                half3 armorColor = lerp(_ArmorGlowDefaultColor.rgb, _ArcaArmorGlowColor.rgb, saturate(_ArcaArmorGlowColor.a));
+                half glowStrength = max(emission.r, max(emission.g, emission.b));
+                emission = lerp(emission, armorColor * glowStrength, saturate(_UseArmorGlowColor));
+
                 // Create final color
                 half4 finalColor = half4(emission, _BaseAlpha);
                 

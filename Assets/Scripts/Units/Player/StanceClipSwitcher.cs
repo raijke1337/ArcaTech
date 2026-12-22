@@ -17,6 +17,7 @@ namespace Arcatech.Units.Control
 
         private AnimatorClipOverrides _overrides;
         private WeaponStanceSO _current;
+        private AnimationClip _unarmedIdle;
         private bool _initialized;
 
         public WeaponStanceSO CurrentStance => _current;
@@ -73,8 +74,20 @@ namespace Arcatech.Units.Control
             {
                 AnimationClip replacement = null;
                 if (stance != null) stance.TryGetClip(entry.slot, out replacement);
+                if (entry.slot == StanceSlot.Idle && !replacement) replacement = _unarmedIdle;
                 _overrides.SetClip(entry.baseClip, replacement);
             }
+            _overrides.Apply();
+        }
+
+        public void SetUnarmedIdle(AnimationClip clip)
+        {
+            if (_unarmedIdle == clip) return;
+            _unarmedIdle = clip;
+            Initialize();
+            if (!_initialized || !slotMap.TryGetBaseClip(StanceSlot.Idle, out var original)) return;
+            if (_current != null && _current.TryGetClip(StanceSlot.Idle, out _)) return;
+            _overrides.SetClip(original, _unarmedIdle);
             _overrides.Apply();
         }
     }

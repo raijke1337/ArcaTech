@@ -34,6 +34,7 @@ namespace Arcatech
         Battery,
         Booster,
         Costume,
+        Plugin,
     }
 
 

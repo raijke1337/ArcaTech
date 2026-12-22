@@ -104,6 +104,7 @@ namespace Arcatech.Stats
         private bool _hasConditionalMaxMods;   // true => переагрегировать Max каждый кадр
         private int _nextId = 1;
         private IDamageDrawer _damageDrawer;
+        private IModifierAggregator _modifiers;
         private BaseGameEntityComponent _lastHarmSource; // для KilledBy
 
         private const int MaxTicksPerFrame = 20;
@@ -156,6 +157,7 @@ namespace Arcatech.Stats
         public void InitializeFromConfig()
         {
             stats.Clear();
+            _modifiers = GetComponent<IModifierAggregator>();
 
             if (startingConfig != null)
             {
@@ -344,7 +346,9 @@ namespace Arcatech.Stats
 
         public bool ApplyInstantDelta(StatDelta delta, BaseGameEntityComponent source, EffectKey key, bool isImmediate = true)
         {
-            bool isHarm = delta.target == StatTarget.Current && delta.amount < 0f;
+            if (delta.stat == ResourceStatType.Corruption && !HasStat(delta.stat)) return false;
+            bool isHarm = delta.stat != ResourceStatType.Corruption &&
+                          delta.target == StatTarget.Current && delta.amount < 0f;
 
             // FIX: неуязвимость блокирует только урон, а не лечение/оплату
             if (Invulnerable && isHarm) return false;
@@ -363,6 +367,7 @@ namespace Arcatech.Stats
 
         private void ApplyDelta(StatDelta d, BaseGameEntityComponent source, SourceKey key, bool isImmediate = false)
         {
+            if (d.stat == ResourceStatType.Corruption && !HasStat(d.stat)) return;
             var sr = EnsureStat(d.stat);
 
             if (d.target == StatTarget.Max)
@@ -372,11 +377,14 @@ namespace Arcatech.Stats
                 return;
             }
 
+            if (d.stat == ResourceStatType.Corruption && d.amount > 0f)
+                d.amount *= GetModifierMultiplier(ModifierParam.CorruptionGain);
+
             float clampMax = sr.maxClamp > 0f ? Mathf.Min(sr.maxClamp, sr.max) : sr.max;
             float newCurrent = Mathf.Clamp(sr.current + d.amount, sr.minClamp, clampMax);
             float delta = newCurrent - sr.current;
 
-            if (delta < 0f)
+            if (delta < 0f && d.stat != ResourceStatType.Corruption)
             {
                 _lastHarmSource = source; // запоминаем последний источник вреда для KilledBy
 
@@ -447,7 +455,10 @@ namespace Arcatech.Stats
 
                     for (int s = 0; s < pr.stacks; s++)
                     {
-                        ApplyDelta(pr.spec.delta, pr.sourceRef, pr.key);
+                        var delta = pr.spec.delta;
+                        if (delta.stat == ResourceStatType.Energy && delta.target == StatTarget.Current && delta.amount > 0f)
+                            delta.amount *= GetModifierMultiplier(ModifierParam.EnergyRegeneration);
+                        ApplyDelta(delta, pr.sourceRef, pr.key);
                         anyAppliedTicks = true;
                     }
                 }
@@ -578,9 +589,11 @@ namespace Arcatech.Stats
                 float oldMax = st.max;
 
                 float mult = (1f + st.equipMultMax) * (1f + st.effectMultMax);
-                st.max = Mathf.Max(0f, (st.baseMax + st.equipAddMax + st.effectAddMax) * mult);
+                st.max = kv.Key == ResourceStatType.Corruption
+                    ? st.baseMax
+                    : Mathf.Max(0f, (st.baseMax + st.equipAddMax + st.effectAddMax) * mult);
 
-                if (preserveCurrentRatioOnMaxChange && oldMax > 0f)
+                if (kv.Key != ResourceStatType.Corruption && preserveCurrentRatioOnMaxChange && oldMax > 0f)
                     st.current = (st.current / oldMax) * st.max;
 
                 float clampMax = st.maxClamp > 0f ? Mathf.Min(st.maxClamp, st.max) : st.max;
@@ -620,6 +633,7 @@ namespace Arcatech.Stats
 
         private bool EvaluateCondition(StatCondition c)
         {
+            if (c.stat == ResourceStatType.Corruption && !HasStat(c.stat)) return false;
             float val;
             if (c.target == StatTarget.Current)
             {
@@ -656,6 +670,43 @@ namespace Arcatech.Stats
         #region Public queries
 
         public bool HasStat(ResourceStatType stat) => stats.ContainsKey(stat);
+
+        public float GetModifierMultiplier(ModifierParam param) =>
+            Mathf.Max(0f, _modifiers?.GetMultiplier(param) ?? 1f);
+
+        public bool TrySetCurrent(ResourceStatType stat, float value)
+        {
+            if (!stats.TryGetValue(stat, out var resource) || float.IsNaN(value) || float.IsInfinity(value))
+                return false;
+
+            float upper = resource.maxClamp > 0f ? Mathf.Min(resource.maxClamp, resource.max) : resource.max;
+            SetCurrentInternal(stat, Mathf.Clamp(value, Mathf.Min(resource.minClamp, upper), upper),
+                ExpendType.ActionResult, entity, true);
+            return true;
+        }
+
+        public bool TrySetCurrentBounds(ResourceStatType stat, float minimum, float maximum, float? current = null)
+        {
+            if (!stats.TryGetValue(stat, out var resource) || minimum < 0f || maximum <= 0f ||
+                maximum < minimum || maximum > resource.max || float.IsNaN(minimum) || float.IsNaN(maximum))
+                return false;
+
+            float value = current ?? resource.current;
+            if (float.IsNaN(value) || float.IsInfinity(value)) return false;
+
+            resource.minClamp = minimum;
+            resource.maxClamp = maximum;
+            return TrySetCurrent(stat, value);
+        }
+
+        public bool TryGetCurrentBounds(ResourceStatType stat, out float minimum, out float maximum)
+        {
+            minimum = maximum = 0f;
+            if (!stats.TryGetValue(stat, out var resource)) return false;
+            maximum = resource.maxClamp > 0f ? Mathf.Min(resource.maxClamp, resource.max) : resource.max;
+            minimum = Mathf.Min(resource.minClamp, maximum);
+            return true;
+        }
 
         public bool TryGetCurrent(ResourceStatType stat, out float value)
         {

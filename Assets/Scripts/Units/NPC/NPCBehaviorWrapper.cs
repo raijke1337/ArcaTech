@@ -349,7 +349,7 @@ namespace Arcatech.Units
         public void HandleStatsUpdate(ResourceStatType stat, float statCurrent, float statMax, float statDelta, EntityStatsComponent.ExpendType changeType,
             BaseGameEntityComponent source, bool isImmediate = false)
         {
-            if (source != null && source.GetEntitySide == Side.PlayerSide && statDelta < 0)
+            if (stat != ResourceStatType.Corruption && source != null && source.GetEntitySide == Side.PlayerSide && statDelta < 0)
             {
                 if (_combateventChannel != null) _combateventChannel.SendEventMessage(true,combatGroup);
                 if (_participant != null) _participant.OnDamagedByPlayer();

@@ -51,10 +51,16 @@ namespace ArcaTech.UI
         private static readonly int ScanlineId = Shader.PropertyToID("_ScanlineIntensity");
         private static readonly int NoiseId = Shader.PropertyToID("_NoiseIntensity");
         private static readonly int SpeedId = Shader.PropertyToID("_Speed");
+        private static readonly int ResonanceIntensityId = Shader.PropertyToID("_ResonanceIntensity");
+        private static readonly int ResonanceColorId = Shader.PropertyToID("_ResonanceColor");
 
         private float _timer;
         private bool _isGlitching;
         private float _currentMaxIntensity;
+        private float resonanceTimer;
+        private float resonanceDuration;
+        private float resonanceMaxIntensity;
+        private bool resonanceActive;
 
         private float _shakeTimer;
         private bool _isShaking;
@@ -68,6 +74,10 @@ namespace ArcaTech.UI
             if (glitchMaterial != null)
             {
                 glitchMaterial.SetFloat(IntensityId, 0f);
+                glitchMaterial.SetFloat(ResonanceIntensityId, 0f);
+                var theme = Arcatech.UI.UITheme.Default;
+                glitchMaterial.SetColor(ResonanceColorId,
+                    (theme ? theme.Palette : new ArcatechPalette()).ResonanceMagenta);
                 glitchMaterial.SetFloat(RGBSplitId, rgbSplit);
                 glitchMaterial.SetFloat(BlockSizeId, blockSize);
                 glitchMaterial.SetFloat(BlockAmountId, blockAmount);
@@ -97,6 +107,18 @@ namespace ArcaTech.UI
                 {
                     _isGlitching = false;
                     glitchMaterial.SetFloat(IntensityId, 0f);
+                }
+            }
+
+            if (resonanceActive && glitchMaterial != null)
+            {
+                resonanceTimer += Time.deltaTime;
+                float t = Mathf.Clamp01(resonanceTimer / resonanceDuration);
+                glitchMaterial.SetFloat(ResonanceIntensityId, resonanceMaxIntensity * Mathf.Sin(Mathf.PI * t));
+                if (t >= 1f)
+                {
+                    resonanceActive = false;
+                    glitchMaterial.SetFloat(ResonanceIntensityId, 0f);
                 }
             }
 
@@ -152,11 +174,27 @@ namespace ArcaTech.UI
             _isShaking = true;
         }
 
+        public void TriggerResonanceGlitch(float intensity = 0.45f, float pulseDuration = 0.28f)
+        {
+            if (!glitchMaterial || intensity <= 0f) return;
+            resonanceTimer = 0f;
+            resonanceDuration = Mathf.Max(0.05f, pulseDuration);
+            resonanceMaxIntensity = Mathf.Clamp01(intensity);
+            resonanceActive = true;
+        }
+
         public void StopAll()
         {
             _isGlitching = false;
             _isShaking = false;
-            if (glitchMaterial != null) glitchMaterial.SetFloat(IntensityId, 0f);
+            resonanceActive = false;
+            if (glitchMaterial != null)
+            {
+                glitchMaterial.SetFloat(IntensityId, 0f);
+                glitchMaterial.SetFloat(ResonanceIntensityId, 0f);
+            }
         }
+
+        private void OnDisable() => StopAll();
     }
 }

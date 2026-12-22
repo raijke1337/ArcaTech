@@ -26,6 +26,7 @@ namespace Arcatech.UI
 
         private readonly ArcatechPalette fallback = new();
         private IUsable usable;
+        private bool inspecting;
         private EntityStatsComponent stats;
         private UnitInputsComponent inputs;
         private UnitActionType action;
@@ -38,8 +39,9 @@ namespace Arcatech.UI
         private Material neutralGlyphMaterial;
 
         internal void Bind(UnitActionType type, IUsable content, EntityStatsComponent ownerStats,
-            UnitInputsComponent ownerInputs)
+            UnitInputsComponent ownerInputs, bool inspection = false)
         {
+            inspecting = inspection;
             action = type;
             usable = content;
             stats = ownerStats;
@@ -91,7 +93,7 @@ namespace Arcatech.UI
 
             bool missingEnergy = false;
             bool affordable = !stats || stats.CanApplyCost(usable.GetCost, out missingEnergy);
-            bool ready = affordable && inputAction is { enabled: true } && inputs &&
+            bool ready = inspecting || affordable && inputAction is { enabled: true } && inputs &&
                 inputs.CanStartUsable(usable, action);
             int capacity = Mathf.Max(0, usable.MaxCharges);
             int count = Mathf.Clamp(usable.CurrentCharges, 0, capacity);
@@ -138,7 +140,7 @@ namespace Arcatech.UI
             if (recovering && lit < segments && pulseLit) lit++;
             charges.color = missingEnergy
                 ? (pulseLit ? palette.AlertRed : palette.Locked)
-                : palette.ArcaCyan;
+                : palette.CrystalAmber;
             float fill = (float)lit / segments;
             charges.SetProgress(fill, fill);
         }

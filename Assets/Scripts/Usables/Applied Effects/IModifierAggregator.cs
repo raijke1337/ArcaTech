@@ -4,7 +4,9 @@
     {
         MoveSpeed,
         OutgoingDamage,
-        IncomingDamage
+        IncomingDamage,
+        EnergyRegeneration,
+        CorruptionGain
     }
 
     public interface IModifierAggregator

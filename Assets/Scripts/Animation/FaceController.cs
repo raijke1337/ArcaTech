@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Arcatech
 {
@@ -6,10 +7,14 @@ namespace Arcatech
     public sealed class FaceController : MonoBehaviour
     {
         [SerializeField] private Animator faceAnimator;
+        [FormerlySerializedAs("startingIdle")]
         [SerializeField] private AnimationClip idle;
 
+        private AnimationClip idleOverride;
         private AnimationClip background;
-        internal AnimationClip Background => background ? background : idle;
+        private AnimationClip Idle => idleOverride ? idleOverride : idle;
+        private AnimationClip Background => background ? background : Idle;
+        internal AnimationClip BackgroundOverride => background;
         internal int BackgroundVersion { get; private set; }
         private float remaining;
         private int currentPriority;
@@ -35,8 +40,22 @@ namespace Arcatech
             return true;
         }
 
+        public void SetIdleOverride(AnimationClip clip, float fade = .1f)
+        {
+            if (idleOverride == clip) return;
+            idleOverride = clip;
+            if (!background && remaining <= 0) Show(Idle, fade);
+        }
+
         // Leaving a background state must not interrupt a higher priority reaction.
-        public bool ResetFace(float fade = .1f) => SetBase(idle, fade);
+        public bool ResetFace(float fade = .1f)
+        {
+            if (!CanShow(Idle)) return false;
+            background = null;
+            BackgroundVersion++;
+            if (remaining <= 0) Show(Idle, fade);
+            return true;
+        }
 
         private bool CanShow(AnimationClip clip) =>
             clip && isActiveAndEnabled && faceAnimator && faceAnimator.isActiveAndEnabled &&
@@ -54,7 +73,12 @@ namespace Arcatech
         {
             if (remaining <= 0 || !faceAnimator || !faceAnimator.isActiveAndEnabled) return;
             remaining -= Time.deltaTime * faceAnimator.speed;
-            if (remaining <= 0) Show(background ? background : idle, returnFade);
+            if (remaining <= 0) Show(Background, returnFade);
+        }
+
+        private void OnEnable()
+        {
+            if (idleOverride) Show(Background, 0f);
         }
 
         private void OnDisable()

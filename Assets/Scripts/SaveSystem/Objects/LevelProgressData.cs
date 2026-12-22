@@ -21,6 +21,9 @@ namespace Arcatech.SaveSystem
         public int livesRemaining;
         public SavedEntityInventory currentInventory;
 
+        // Null for older saves or before the player's stats are initialized.
+        public CorruptionProgressData? corruption;
+
         /// <summary>Вся экипировка, подобранная на уровне. Нужна отдельно от инвентаря:
         /// при подборе оружие заменяет надетое в том же слоте, и заменённое
         /// иначе потерялось бы для мета-прогресса.</summary>
@@ -42,6 +45,7 @@ namespace Arcatech.SaveSystem
             levelID = other.levelID;
             sceneBuildIndex = other.sceneBuildIndex;
             livesRemaining = other.livesRemaining;
+            corruption = other.corruption;
 
             resumePosition = other.resumePosition != null
                 ? new SerializableVector3 { x = other.resumePosition.x, y = other.resumePosition.y, z = other.resumePosition.z }
@@ -63,5 +67,15 @@ namespace Arcatech.SaveSystem
                 ? new List<string>(other.setFlags)
                 : new List<string>();
         }
+    }
+
+    [Serializable]
+    public struct CorruptionProgressData
+    {
+        public float current;
+        public float minimum;
+        public float maximum;
+        public float maxReached;
+        public float passiveElapsed;
     }
 }

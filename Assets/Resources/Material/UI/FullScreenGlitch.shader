@@ -3,6 +3,8 @@ Shader "Arcatech/FullScreenGlitch"
     Properties
     {
         _Intensity ("Intensity", Range(0, 1)) = 0
+        _ResonanceIntensity ("Resonance Intensity", Range(0, 1)) = 0
+        _ResonanceColor ("Resonance Color", Color) = (1, 0.3098, 0.6392, 1)
         _RGBSplit ("RGB Split", Range(0, 0.05)) = 0.01
         _BlockSize ("Block Size", Range(1, 100)) = 30
         _BlockAmount ("Block Amount", Range(0, 1)) = 0.5
@@ -28,6 +30,8 @@ Shader "Arcatech/FullScreenGlitch"
 
 
             float _Intensity;
+            float _ResonanceIntensity;
+            float4 _ResonanceColor;
             float _RGBSplit;
             float _BlockSize;
             float _BlockAmount;
@@ -59,19 +63,21 @@ Shader "Arcatech/FullScreenGlitch"
                 float time = _Time.y * _Speed;
 
                 // Эффект выключен — просто пропускаем кадр
-if (_Intensity < 0.001)
-    return SAMPLE_TEXTURE2D(_BlitTexture, sampler_linear_clamp, uv);
+                float resonance = saturate(_ResonanceIntensity);
+                float distortionIntensity = max(_Intensity, resonance * 0.28);
+                if (distortionIntensity < 0.001)
+                    return SAMPLE_TEXTURE2D(_BlitTexture, sampler_linear_clamp, uv);
 
                 // Блочный глитч
                 float blockY = floor(uv.y * _BlockSize);
-                if (Hash(float2(blockY, floor(time * 8.0))) > (1.0 - _BlockAmount * _Intensity))
-                    uv.x += (Hash(float2(blockY, time)) - 0.5) * 0.2 * _Intensity;
+                if (Hash(float2(blockY, floor(time * 8.0))) > (1.0 - _BlockAmount * distortionIntensity))
+                    uv.x += (Hash(float2(blockY, time)) - 0.5) * 0.2 * distortionIntensity;
 
                 // Волновой сдвиг
-                uv.x += sin(uv.y * 80.0 + time * 15.0) * 0.003 * _Intensity;
+                uv.x += sin(uv.y * 80.0 + time * 15.0) * 0.003 * distortionIntensity;
 
                 // RGB Split
-                float split = _RGBSplit * _Intensity;
+                float split = _RGBSplit * distortionIntensity;
 half r = SAMPLE_TEXTURE2D(_BlitTexture, sampler_linear_clamp, uv + float2(split, 0)).r;
 half g = SAMPLE_TEXTURE2D(_BlitTexture, sampler_linear_clamp, uv).g;
 half b = SAMPLE_TEXTURE2D(_BlitTexture, sampler_linear_clamp, uv - float2(split, 0)).b;
@@ -86,6 +92,15 @@ half b = SAMPLE_TEXTURE2D(_BlitTexture, sampler_linear_clamp, uv - float2(split,
 
                 // Вспышки
                 col += step(0.97, Hash(float2(floor(time * 12.0), 0))) * 0.25 * _Intensity;
+
+                if (resonance > 0.001)
+                {
+                    float row = floor(uv.y * 48.0);
+                    float frame = floor(time * 6.0);
+                    float band = step(0.88, Hash(float2(row, frame)));
+                    float segment = step(0.45, Hash(float2(floor(uv.x * 10.0), row + frame)));
+                    col += _ResonanceColor.rgb * resonance * (0.055 * scanline + 0.30 * band * segment);
+                }
 
                 return half4(col, 1.0);
             }

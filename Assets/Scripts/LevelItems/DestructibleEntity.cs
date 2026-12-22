@@ -33,6 +33,7 @@ namespace Arcatech
 
         public string KilledBy => nameof(DestructibleEntity);
         public override ProgressItemKind Kind => ProgressItemKind.Destructible;
+        public event System.Action<BaseGameEntityComponent> Shattered;
 
         private void Awake()
         {
@@ -79,7 +80,7 @@ namespace Arcatech
             return true;
         }
 
-        internal void CompleteHit(float damage, TriggerHitInfo hit)
+        internal void CompleteHit(float damage, TriggerHitInfo hit, BaseGameEntityComponent attacker)
         {
             if (_remainingHits == 0 || !Entity.EntityAlive || !isActiveAndEnabled ||
                 !(damage > 0f && damage >= minDamagePerHit)) return;
@@ -89,8 +90,14 @@ namespace Arcatech
             var direction = hit.TryGetEntityTarget(out var hitEntity) && hitEntity == Entity
                 ? hit.ImpactDirection
                 : _box.bounds.center - hit.Position;
-            Shatter(direction);
-            Entity.SetKilled(this, true);
+            try
+            {
+                Shatter(direction, attacker);
+            }
+            finally
+            {
+                if (Entity.EntityAlive) Entity.SetKilled(this, true);
+            }
         }
 
         private void OnEntityDeath(BaseGameEntityComponent entity)
@@ -99,10 +106,10 @@ namespace Arcatech
 
             if (ReadItemState != ProgressItemState.Completed) Announce(ProgressItemState.Completed);
             if (isActiveAndEnabled && _remainingHits > 0)
-                Shatter(Vector3.zero);
+                Shatter(Vector3.zero, Entity);
         }
 
-        private void Shatter(Vector3 impactDirection)
+        private void Shatter(Vector3 impactDirection, BaseGameEntityComponent attacker)
         {
             _remainingHits = 0;
             _visuals.Shatter(impactDirection);
@@ -113,6 +120,7 @@ namespace Arcatech
                 collider.enabled = false;
             _effectController.SetKilled(this, true);
             GiveReward();
+            Shattered?.Invoke(attacker != null ? attacker : Entity);
         }
 
         private void GiveReward()

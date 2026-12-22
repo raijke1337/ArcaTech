@@ -14791,6 +14791,8 @@ GameObject:
   - component: {fileID: 8522443150216648232}
   - component: {fileID: 2902432871127760679}
   - component: {fileID: 7306891139570466699}
+  - component: {fileID: 4676012647874376236}
+  - component: {fileID: 486718960653127711}
   m_Layer: 6
   m_Name: Healing Station
   m_TagString: Untagged
@@ -14914,7 +14916,7 @@ MonoBehaviour:
   entity: {fileID: 4464655277955001764}
   trigger: {fileID: 5654884656637133380}
   conditions:
-  - {fileID: 0}
+  - {fileID: 4676012647874376236}
   preExecuteEffects:
   - {fileID: 6620125022094307128}
   - {fileID: 5831884445810687077}
@@ -14934,6 +14936,7 @@ MonoBehaviour:
   - {fileID: 2337020886917049093}
   - {fileID: 7457145103344096652}
   successEffects:
+  - {fileID: 486718960653127711}
   - {fileID: 8935874292301672849}
   - {fileID: 7753875426000787750}
   - {fileID: 7457145103344096652}
@@ -15027,6 +15030,36 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.2, y: 1, z: 1.2}
   m_Center: {x: -0, y: 0.5, z: -0}
+--- !u!114 &4676012647874376236
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2959097475408011549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f553346140bdbbd46ac0b81cffb07b62, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Interactions.HealingStationProcedureCondition
+  denyEffects: []
+  affectsAvailability: 0
+  alternativeMinimumStage: 3
+--- !u!114 &486718960653127711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2959097475408011549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27f51d80e06c5b844a8fa41da4562e13, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Interactions.HealingStationProcedureEffect
+  dischargeResult: {fileID: 11400000, guid: c115ced1546e8aa4381783307ef8aefd, type: 2}
+  energyDonationResult: {fileID: 11400000, guid: b94589b2fe9c08a48bd3f4f48c444af1,
+    type: 2}
 --- !u!1 &3349311968246903459
 GameObject:
   m_ObjectHideFlags: 0

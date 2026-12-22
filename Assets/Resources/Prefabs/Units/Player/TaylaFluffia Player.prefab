@@ -354,6 +354,8 @@ GameObject:
   - component: {fileID: 2274108327599100839}
   - component: {fileID: 6692396335245690018}
   - component: {fileID: 8469959668175327754}
+  - component: {fileID: 6447767229468192446}
+  - component: {fileID: 6713475706506877757}
   m_Layer: 6
   m_Name: TaylaFluffia Player
   m_TagString: Player
@@ -1259,7 +1261,95 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arcatech.FaceController
   faceAnimator: {fileID: 8949256996982351362}
-  idle: {fileID: 7400000, guid: 71fe5736f3b32eb438b86e52cd984abe, type: 2}
+  startingIdle: {fileID: 7400000, guid: 71fe5736f3b32eb438b86e52cd984abe, type: 2}
+--- !u!114 &6447767229468192446
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6934539185133570580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f001e5be68b3a04484c7d04103e0b4c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Stats.CorruptionComponent
+  settings: {fileID: 11400000, guid: 4f0b28c5e8eb3e24b91875699bdabf2c, type: 2}
+  passiveDecreaseEnabled: 1
+--- !u!114 &6713475706506877757
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6934539185133570580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d25742dd0805f5b48959c60c5a58f487, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Arcatech.Rendering.CorruptionResonanceVisuals
+  resonanceByCorruption:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 24
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 25
+      value: 0.2
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 50
+      value: 0.5
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 75
+      value: 0.8
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 100
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  resonanceStartDistance: 8
+  resonanceFullDistance: 4
 --- !u!1 &8185351829652871479
 GameObject:
   m_ObjectHideFlags: 0
@@ -1768,7 +1858,7 @@ PrefabInstance:
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[0].lossyScale
-      value: 1.0000005
+      value: 1.0000004
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
@@ -1778,7 +1868,7 @@ PrefabInstance:
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[2].lossyScale
-      value: 1.0000006
+      value: 1.0000004
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
@@ -1933,7 +2023,7 @@ PrefabInstance:
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[1].normalizedDistanceFromRoot
-      value: 0.50422716
+      value: 0.5042259
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
@@ -1943,7 +2033,7 @@ PrefabInstance:
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[3].normalizedDistanceFromRoot
-      value: 0.50422716
+      value: 0.504226
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2164,22 +2254,22 @@ PrefabInstance:
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[0].lossyScale
-      value: 1.0000006
+      value: 1.0000004
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[1].lossyScale
-      value: 1.0000006
+      value: 1.0000004
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[2].lossyScale
-      value: 1.0000005
+      value: 1.0000002
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[3].lossyScale
-      value: 1.0000005
+      value: 1.0000004
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
@@ -2329,7 +2419,7 @@ PrefabInstance:
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[1].normalizedDistanceFromRoot
-      value: 0.5042275
+      value: 0.5042261
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
@@ -2339,7 +2429,7 @@ PrefabInstance:
     - target: {fileID: 6815912497921372218, guid: 1d245bf9ddcadcb408cc5fa923480229,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[3].normalizedDistanceFromRoot
-      value: 0.5042275
+      value: 0.5042261
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3403,32 +3493,32 @@ PrefabInstance:
     - target: {fileID: 6815912497921372218, guid: 79642db2f57d8f745956976b10f9b615,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[1].normalizedDistanceFromRoot
-      value: 0.14285709
+      value: 0.1428572
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 79642db2f57d8f745956976b10f9b615,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[2].normalizedDistanceFromRoot
-      value: 0.28571454
+      value: 0.2857144
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 79642db2f57d8f745956976b10f9b615,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[3].normalizedDistanceFromRoot
-      value: 0.42857128
+      value: 0.4285715
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 79642db2f57d8f745956976b10f9b615,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[4].normalizedDistanceFromRoot
-      value: 0.5714287
+      value: 0.5714288
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 79642db2f57d8f745956976b10f9b615,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[5].normalizedDistanceFromRoot
-      value: 0.7142858
+      value: 0.71428597
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 79642db2f57d8f745956976b10f9b615,
         type: 3}
       propertyPath: jiggleRigData.transformCachedData.Array.data[6].normalizedDistanceFromRoot
-      value: 0.8571429
+      value: 0.8571431
       objectReference: {fileID: 0}
     - target: {fileID: 6815912497921372218, guid: 79642db2f57d8f745956976b10f9b615,
         type: 3}

@@ -33,7 +33,7 @@ namespace Arcatech.Interactions
         private InteractionAnimationsSwitcherComponent enteredSwitcher;
         private InteractionState? enteredState;
         private AnimationClip previousFace;
-        private int faceVersion;
+        private int? faceVersion;
         public InteractionState? AnimationState => enteredState;
 
         public void Attach(IStateAugmentorReceiver machine)
@@ -113,20 +113,24 @@ namespace Arcatech.Interactions
         {
             var result = profile ? profile.GetFace(phase) : null;
             if (!result || !entity || !entity.TryGetComponent(out FaceController face)) return;
-            var before = face.Background;
+            var before = face.BackgroundOverride;
             int version = face.BackgroundVersion;
             if (!result.ApplyTo(face) || version == face.BackgroundVersion) return;
-            if (!previousFace || faceVersion != version) previousFace = before;
+            if (faceVersion != version) previousFace = before;
             faceVersion = face.BackgroundVersion;
         }
 
         private void RestoreFace()
         {
             // A newer background from another system takes precedence.
-            if (previousFace && entity && entity.TryGetComponent(out FaceController face)
+            if (faceVersion.HasValue && entity && entity.TryGetComponent(out FaceController face)
                 && face.BackgroundVersion == faceVersion)
-                face.SetBase(previousFace);
+            {
+                if (previousFace) face.SetBase(previousFace);
+                else face.ResetFace();
+            }
             previousFace = null;
+            faceVersion = null;
         }
 
         private void OnDisable() => RestoreFace();

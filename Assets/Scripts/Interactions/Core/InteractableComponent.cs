@@ -134,6 +134,14 @@ namespace Arcatech.Interactions
 
                 _currentCondition = null;
 
+                if (conditionResult == InteractionState.Cancelled)
+                {
+                    _isExecuting = false;
+                    ApplyPostEffects(InteractionState.Cancelled);
+                    _currentCtx = null;
+                    yield break;
+                }
+
                 if (conditionResult != InteractionState.Success)
                 {
                     ctx.State = InteractionState.Failure;

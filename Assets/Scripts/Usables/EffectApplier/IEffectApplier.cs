@@ -50,7 +50,7 @@ namespace Arcatech.Usables
             }
 
             PlayApplicationParticles(applyAtHitPosition ? hit.Position : target.EffectSpawn.position);
-            if (destructible != null) destructible.CompleteHit(damage, hit);
+            if (destructible != null) destructible.CompleteHit(damage, hit, user);
         }
     
         protected void PlayApplicationParticles(Vector3 position)

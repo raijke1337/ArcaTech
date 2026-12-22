@@ -78,6 +78,12 @@ namespace Arcatech.UI
         [SerializeField, Min(1f)] private float scopeLabelSize = 12f;
         [SerializeField, Min(1f)] private float scopeNumberSize = 20f;
 
+        [Header("Corruption interference")]
+        [SerializeField, Min(0.05f)] private float corruptionScopePulseDuration = 0.5f;
+        [SerializeField, Range(0f, 1f)] private float maximumStageNoise = 0.16f;
+        [SerializeField, Range(0f, 1f)] private float resonanceScreenIntensity = 0.45f;
+        [SerializeField, Min(0.05f)] private float resonanceScreenDuration = 0.28f;
+
         private float TerminalOffset => portraitWidth + portraitGap;
         internal Vector2 TerminalSize => terminalSize;
         internal Rect ActionSlotRect(int index) => new(firstActionSlot.x + index * (firstActionSlot.width + actionSlotGap),
@@ -98,6 +104,7 @@ namespace Arcatech.UI
         private SuitDamageComponent suit;
         private WeaponHeatComponent weaponHeat;
         private TailsOverchargeModule overcharge;
+        private CorruptionComponent corruption;
         private UnitInputsComponent inputs;
         private EntityEffectController effectsController;
         private TerminalEffectsRow effectsRow;
@@ -108,6 +115,7 @@ namespace Arcatech.UI
         private bool healthCritical;
         private float lastHeat, lastHeatMax, lastArmor, lastArmorMax;
         private float pulseUntil, rejectedUntil;
+        private float corruptionPulseUntil, corruptionPulseStrength;
         private readonly ColorSet heatStyle = new();
         private readonly ColorSet energyStyle = new();
         private readonly ColorSet armorStyle = new();
@@ -249,6 +257,7 @@ namespace Arcatech.UI
             suit = player.GetComponent<SuitDamageComponent>();
             weaponHeat = WeaponHeatComponent.Find(player.transform);
             overcharge = player.GetComponent<TailsOverchargeModule>();
+            corruption = player.GetComponent<CorruptionComponent>();
             inputs = player.GetComponent<UnitInputsComponent>();
             effectsController = player.GetComponent<EntityEffectController>();
             if (suit)
@@ -262,6 +271,7 @@ namespace Arcatech.UI
                 overcharge.OnUIUpdate += ReadOvercharge;
                 ReadOvercharge(overcharge.CurrentUISnapshot);
             }
+            if (corruption) corruption.OnCorruptionDelta += OnCorruptionDelta;
             if (inputs) inputs.EnergyRejected += WarnEnergy;
             lastArmor = lastArmorMax = lastHeat = lastHeatMax = 0f;
             RenderArmor(suit ? suit.Health : 0, suit ? suit.MaxHealth : 0);
@@ -279,15 +289,39 @@ namespace Arcatech.UI
             }
             if (weaponHeat) weaponHeat.Changed -= RenderHeat;
             if (overcharge) overcharge.OnUIUpdate -= ReadOvercharge;
+            if (corruption) corruption.OnCorruptionDelta -= OnCorruptionDelta;
             if (inputs) inputs.EnergyRejected -= WarnEnergy;
             suit = null;
             weaponHeat = null;
             overcharge = null;
+            corruption = null;
+            corruptionPulseUntil = corruptionPulseStrength = 0f;
             inputs = null;
             effectsController = null;
         }
 
         private void OnArmorDamage(int damage, int max) => ShowPortraitDamage(damage, max);
+
+        private void OnCorruptionDelta(float current, float delta, CorruptionChangeSource source)
+        {
+            if (delta <= 0f || source is CorruptionChangeSource.Restore or CorruptionChangeSource.Manual) return;
+
+            if (source == CorruptionChangeSource.CrystalResonance)
+            {
+                var glitch = ArcaTech.UI.GlitchController.Instance;
+                if (glitch)
+                    glitch.TriggerResonanceGlitch(resonanceScreenIntensity * Mathf.Clamp(delta, 0.5f, 2f),
+                        resonanceScreenDuration);
+                return;
+            }
+
+            float strength = Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(delta / 15f));
+            corruptionPulseStrength = Mathf.Max(CorruptionBurst(), strength);
+            corruptionPulseUntil = Time.time + corruptionScopePulseDuration;
+        }
+
+        private float CorruptionBurst() => corruptionPulseStrength *
+            Mathf.Clamp01((corruptionPulseUntil - Time.time) / Mathf.Max(0.05f, corruptionScopePulseDuration));
 
         public void ShowPortraitDamage(float damage, float max)
         {
@@ -399,12 +433,20 @@ namespace Arcatech.UI
             if (Time.unscaledTime >= nextEffectsRefresh) RenderEffects();
             ColorEnergyNumber();
             bool available = hasEnergy && overcharge;
-            scope.enabled = available;
+            float noise = corruption && corruption.Context != null
+                ? maximumStageNoise * ((int)corruption.Context.Stage - 1) / 3f : 0f;
+            float burst = CorruptionBurst();
+            scope.enabled = available || noise > 0f || burst > 0f;
             if (!available)
             {
                 scopeLabel.text = "OC / —";
                 scopeNumber.text = "";
                 scopeGhost.text = "888";
+                if (scope.enabled)
+                {
+                    scope.color = Palette.ArcaCyan;
+                    scope.SetSignal(Time.time * 9f, 0.06f, noise, burst, Palette.ResonanceMagenta);
+                }
                 return;
             }
 
@@ -444,7 +486,7 @@ namespace Arcatech.UI
                 scopeNumber.SetText("{0:0}%", snapshot.CurrentState == OverchargeModuleState.InSpendWindow ? progress * 100f : 100f);
             }
             scopeNumber.color = scopeLabel.color = scope.color = active ? Palette.ResonanceMagenta : Palette.ArcaCyan;
-            scope.SetSignal(Time.time * 9f, strength);
+            scope.SetSignal(Time.time * 9f, strength, noise, burst, Palette.ResonanceMagenta);
         }
 
         private void RefreshTheme()

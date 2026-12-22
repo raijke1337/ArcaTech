@@ -49,8 +49,6 @@ namespace Arcatech.Usables.Effects
             if (!ctx.TargetReceiver.TryGetStatReceiver(out var receivers)) return;
             foreach (var receiver in receivers)
             {
-                if (receiver.Invulnerable) return;
-
                 var attacker = ResolveAttackerReceiver(ctx.Source);
                 var defender = ctx.TargetReceiver;
                 var key = ctx.Instance != null ? ctx.Instance.Key : default;
@@ -58,10 +56,12 @@ namespace Arcatech.Usables.Effects
                 for (int i = 0; i < _instantDeltas.Count; i++)
                 {
                     var d = _instantDeltas[i];
+                    if (d.stat != ResourceStatType.Corruption && receiver.Invulnerable) continue;
 
                     // Scale combat damage (negative Current deltas) once, through the single
                     // pipeline. Healing / positive deltas pass through untouched (guarded inside).
-                    d.amount = DamagePipeline.Resolve(d.amount, attacker, defender);
+                    if (d.stat != ResourceStatType.Corruption)
+                        d.amount = DamagePipeline.Resolve(d.amount, attacker, defender);
 
                     // TODO (post-MVP): applied-effect conditions are not used per design doc.
                     // If ever needed: if (!d.condition.IsEmpty &&
