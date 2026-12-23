@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Arcatech
+namespace Arcatech.Lewding
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(DestructibleEntity))]

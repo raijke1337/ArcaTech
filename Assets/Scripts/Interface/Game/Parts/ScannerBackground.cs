@@ -10,6 +10,7 @@ namespace Arcatech.UI
         private static readonly Color32 Grid = new(46, 90, 119, 70);
         private static readonly Color32 Cyan = new(41, 215, 255, 255);
         private int noiseFrame;
+        public bool CornersOnly { get; set; }
 
         protected override void OnEnable()
         {
@@ -19,6 +20,7 @@ namespace Arcatech.UI
 
         private void Update()
         {
+            if (CornersOnly) return;
             int frame = Mathf.FloorToInt(Time.unscaledTime * 9f);
             if (frame == noiseFrame) return;
             noiseFrame = frame;
@@ -30,21 +32,24 @@ namespace Arcatech.UI
             mesh.Clear();
             Rect r = GetPixelAdjustedRect();
             if (r.width <= 0 || r.height <= 0) return;
-            Quad(mesh, r.xMin, r.yMin, r.width, r.height, Background);
-            for (float x = r.xMin + 12; x < r.xMax; x += 24)
-                Quad(mesh, x, r.yMin, 1, r.height, Grid);
-            for (float y = r.yMin + 12; y < r.yMax; y += 24)
-                Quad(mesh, r.xMin, y, r.width, 1, Grid);
-
-            // Short, faint horizontal disturbances keep the grid readable.
-            for (int i = 0; i < 8; i++)
+            if (!CornersOnly)
             {
-                float y = r.yMin + Sample(i * 7 + 1) * Mathf.Max(0, r.height - 3);
-                float width = r.width * Mathf.Lerp(.08f, .45f, Sample(i * 7 + 2));
-                float x = r.xMin + Sample(i * 7 + 3) * (r.width - width);
-                float height = Sample(i * 7 + 4) > .8f ? 3 : 1;
-                byte alpha = (byte)Mathf.Lerp(7, 27, Sample(i * 7 + 5));
-                Quad(mesh, x, y, width, height, new Color32(79, 168, 205, alpha));
+                Quad(mesh, r.xMin, r.yMin, r.width, r.height, Background);
+                for (float x = r.xMin + 12; x < r.xMax; x += 24)
+                    Quad(mesh, x, r.yMin, 1, r.height, Grid);
+                for (float y = r.yMin + 12; y < r.yMax; y += 24)
+                    Quad(mesh, r.xMin, y, r.width, 1, Grid);
+
+                // Short, faint horizontal disturbances keep the grid readable.
+                for (int i = 0; i < 8; i++)
+                {
+                    float y = r.yMin + Sample(i * 7 + 1) * Mathf.Max(0, r.height - 3);
+                    float width = r.width * Mathf.Lerp(.08f, .45f, Sample(i * 7 + 2));
+                    float x = r.xMin + Sample(i * 7 + 3) * (r.width - width);
+                    float height = Sample(i * 7 + 4) > .8f ? 3 : 1;
+                    byte alpha = (byte)Mathf.Lerp(7, 27, Sample(i * 7 + 5));
+                    Quad(mesh, x, y, width, height, new Color32(79, 168, 205, alpha));
+                }
             }
 
             const float cornerLength = 24;

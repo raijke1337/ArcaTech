@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using Arcatech.Items;
 using Arcatech.SaveSystem;
+using Arcatech.Stats;
 using Arcatech.Units;
 using Arcatech.Units.Control;
 using Arcatech.Usables.Effects;
 using UnityEngine;
 using UnityEngine.Events;
 
-namespace Arcatech.Stats
+namespace Arcatech.Lewding
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(EntityStatsComponent), typeof(FaceController))]

@@ -107,6 +107,7 @@ namespace Arcatech.Managers
             if (_reactionInput) _reactionInput.SetInputSuspended(false);
             _reactionInput = null;
             _armorReaction = false;
+            _equipmentInspection = false;
             EventBus<PauseToggleEvent>.Deregister(_pauseToggleBind);
         }
 
@@ -238,6 +239,7 @@ namespace Arcatech.Managers
         private bool _paused;
         private bool _playerDead;
         private PlayerInputGateway _reactionInput;
+        private bool _equipmentInspection;
 
         internal void SetArmorReactionActive(bool active)
         {
@@ -248,15 +250,13 @@ namespace Arcatech.Managers
             {
                 if (playerPanel) playerPanel.Hide();
                 if (crosshair) crosshair.gameObject.SetActive(false);
-                _reactionInput = PlayerInputGateway.Instance;
-                if (_reactionInput) _reactionInput.SetInputSuspended(true);
+                RefreshInputSuspension();
                 if (armorBreakNotificationPanel) armorBreakNotificationPanel.gameObject.SetActive(true);
                 TriggerBars(true);
                 return;
             }
 
-            if (_reactionInput) _reactionInput.SetInputSuspended(false);
-            _reactionInput = null;
+            RefreshInputSuspension();
             if (armorBreakNotificationPanel) armorBreakNotificationPanel.Hide();
             TriggerBars(false);
             if (_levelCompleted || _playerDead || _paused) return;
@@ -266,6 +266,26 @@ namespace Arcatech.Managers
                 playerPanel.Show();
             }
 
+        }
+
+        internal void SetEquipmentInspectionActive(bool active)
+        {
+            _equipmentInspection = active;
+            RefreshInputSuspension();
+        }
+
+        private void RefreshInputSuspension()
+        {
+            if (_armorReaction || _equipmentInspection)
+            {
+                _reactionInput = PlayerInputGateway.Instance;
+                if (_reactionInput) _reactionInput.SetInputSuspended(true);
+            }
+            else
+            {
+                if (_reactionInput) _reactionInput.SetInputSuspended(false);
+                _reactionInput = null;
+            }
         }
 
         /// <summary>Временно скрыть все подсказки (итоги уровня, кат-сцены).</summary>

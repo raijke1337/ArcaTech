@@ -22,6 +22,7 @@ public class CompleteAnimationStateExecutor : InteractionExecutor
     {
         comp.StateAnimationExited.RemoveListener(HandleEvent);
         action = null; // не оставляем висящий колбэк
+        ContentSafety?.End();
     }
 
     private void HandleEvent(InteractionState exitedState)
@@ -31,22 +32,29 @@ public class CompleteAnimationStateExecutor : InteractionExecutor
 
         var cb = action;
         action = null;                       // one-shot: сначала очистка, потом вызов
+        ContentSafety?.End();
         cb.Invoke(InteractionState.Success); // терминальный статус для пайплайна
     }
 
     public override void Execute(InteractionContext ctx, UnityAction<InteractionState> onComplete)
     {
-        if (comp.isActiveAndEnabled && comp.Profile != null && comp.Profile.SkipsAnimation(InteractionState.InProgress))
+        if (comp.isActiveAndEnabled 
+            && comp.Profile != null 
+            && comp.Profile.SkipsAnimation(InteractionState.InProgress))
         {
             action = null;
+            ContentSafety?.End();
             onComplete?.Invoke(InteractionState.Success);
             return;
         }
         action = onComplete;
+        if (action != null) ContentSafety?.Begin(ctx);
+        else ContentSafety?.End();
     }
 
     public override void Cancel(InteractionContext ctx) // если в базе есть virtual Cancel
     {
         action = null;
+        ContentSafety?.End();
     }
 }

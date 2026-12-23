@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Arcatech.Items;
+using Arcatech.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -30,6 +31,7 @@ namespace Arcatech.UI
         private GameObject studio;
         private float nextFrame, nextDiscovery;
         private int portraitLayer;
+        private bool safetySilhouette;
 
         private sealed class PortraitMesh
         {
@@ -154,6 +156,23 @@ namespace Arcatech.UI
                 Release();
                 return;
             }
+            bool protectedNow = player.TryGetComponent(out ContentSafetyVisuals visuals) &&
+                                visuals.isActiveAndEnabled && visuals.IsActive;
+            if (protectedNow != safetySilhouette)
+            {
+                safetySilhouette = protectedNow;
+                nextFrame = nextDiscovery = 0f;
+                if (protectedNow)
+                {
+                    // The portrait is rendered at 24 FPS. Discard its old image before the next protected frame.
+                    interferenceDuration = interferenceStrength = 0f;
+                    display.texture = texture;
+                    var previous = RenderTexture.active;
+                    RenderTexture.active = texture;
+                    GL.Clear(true, true, portraitCamera.backgroundColor);
+                    RenderTexture.active = previous;
+                }
+            }
             UpdateInterference();
             if (Time.unscaledTime < nextFrame) return;
             nextFrame = Time.unscaledTime + FrameInterval;
@@ -274,6 +293,7 @@ namespace Arcatech.UI
             interferenceMaterial = null;
             interferenceTexture = null;
             interferenceDuration = interferenceStrength = 0f;
+            safetySilhouette = false;
             studio = null;
             portraitCamera = null;
             fill = null;

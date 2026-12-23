@@ -1,7 +1,8 @@
 using Arcatech.Stats;
+using Arcatech.Units;
 using UnityEngine;
 
-namespace Arcatech.Units
+namespace Arcatech.Lewding
 {
     [CreateAssetMenu(menuName = "States/State Transition Condition/Corruption Stage")]
     public sealed class CorruptionStageCondition : SerializedStateTransitionCondition

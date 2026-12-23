@@ -1,7 +1,7 @@
 using AYellowpaper.SerializedCollections;
 using UnityEngine;
 
-namespace Arcatech.Stats
+namespace Arcatech.Lewding
 {
     [CreateAssetMenu(fileName = "CorruptionSettings", menuName = "Game/Corruption settings")]
     public sealed class CorruptionSettingsSO : ScriptableObject

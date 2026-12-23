@@ -108,7 +108,8 @@ namespace Arcatech.Stats
         private Material GetFlashMaterial(Material original)
         {
             // Keep transparent accents, such as the spider's glow, on their original pass.
-            if (original == null || original.renderQueue > (int)RenderQueue.GeometryLast)
+            if (original == null || ContentSafetyVisuals.IsSilhouetteMaterial(original) ||
+                original.renderQueue > (int)RenderQueue.GeometryLast)
                 return original;
 
             if (_flashMaterials.TryGetValue(original, out var flash))

@@ -13,6 +13,8 @@ namespace Arcatech.Levels
         [Header("References")]
         [SerializeField] private Transform boundsParent;
         [SerializeField] private Material fogMaterial;
+        [SerializeField, Range(0.02f, 1f)] private float exploredFogFade = 0.05f;
+        [SerializeField, Range(0.02f, 1f)] private float unexploredFogFade = 0.4f;
         [SerializeField, Min(0.01f)] private float fogFadeDuration = 0.2f;
         [SerializeField] private CamerasController.CameraViewType roomView;
 
@@ -23,18 +25,22 @@ namespace Arcatech.Levels
         public IReadOnlyList<LevelBlockComponent> Neighbors => neighbors;
         public UnityAction<LevelBlockComponent, bool> RoomHasPlayerEvent = delegate { };
 
-        private readonly HashSet<object> _entitiesInside = new();
-        private readonly List<GameObject> _fogVolumes = new();
+        private readonly HashSet<(ITriggerNotificationProvider Source, Collider Collider)> _playerContacts = new();
+        private readonly List<MeshRenderer> _fogVolumes = new();
         private bool _explored;
+        private bool _started;
         private ProgressItemState _savedState;
-        private bool _fadeOutStarted;
-        private float _fadeOutTime;
+        private bool _fogFading;
+        private float _currentFogFade;
+        private float _fadeFrom;
+        private float _fadeTo;
+        private float _fadeTime;
         private static readonly int FadeAmountId = Shader.PropertyToID("_FadeAmount");
         private static readonly HashSet<LevelBlockComponent> FogBlocks = new();
         private static readonly Bounds FogLocalBounds = new(Vector3.zero, Vector3.one);
         private MaterialPropertyBlock _fogProperties;
 
-        private static Mesh _inwardCubeMesh;
+        private static Mesh _cubeMesh;
 
         private void OnEnable()
         {
@@ -62,10 +68,17 @@ namespace Arcatech.Levels
                     Debug.LogWarning($"Fog of war supports BoxCollider bounds only. Unsupported bounds: {trigger.name}.", trigger);
             }
 
-            if (!_explored && _fogVolumes.Count > 0) FogBlocks.Add(this);
+            ApplyFogState();
+            if (_started) ScanRoomTriggers();
         }
 
         private void Start()
+        {
+            _started = true;
+            ScanRoomTriggers();
+        }
+
+        private void ScanRoomTriggers()
         {
             foreach (var trigger in roomTriggers)
                 trigger.AreaCast(this);
@@ -73,21 +86,18 @@ namespace Arcatech.Levels
 
         private void Update()
         {
-            if (!_fadeOutStarted) return;
+            if (!_fogFading) return;
 
-            _fadeOutTime += Time.deltaTime;
-            var fade = Mathf.Clamp01(_fadeOutTime / fogFadeDuration);
-            foreach (var volume in _fogVolumes)
-            {
-                if (volume == null || !volume.activeSelf) continue;
-                SetFogFade(volume, fade);
-            }
-
-            if (fade >= 1f) ApplyExploredState();
+            _fadeTime += Time.deltaTime;
+            var progress = Mathf.Clamp01(_fadeTime / Mathf.Max(0.01f, fogFadeDuration));
+            _fogFading = progress < 1f;
+            ApplyFogVisuals(Mathf.Lerp(_fadeFrom, _fadeTo, progress), _fogFading || _playerContacts.Count == 0);
         }
 
         private void OnDisable()
         {
+            _fogFading = false;
+            _playerContacts.Clear();
             FogBlocks.Remove(this);
             LevelProgressController.TryGetInstance()?.Unregister(this);
 
@@ -97,7 +107,10 @@ namespace Arcatech.Levels
 
             foreach (var volume in _fogVolumes)
                 if (volume != null)
-                    Destroy(volume);
+                {
+                    volume.gameObject.SetActive(false);
+                    Destroy(volume.gameObject);
+                }
             _fogVolumes.Clear();
         }
 
@@ -107,7 +120,7 @@ namespace Arcatech.Levels
             {
                 foreach (var volume in block._fogVolumes)
                 {
-                    if (volume == null || !volume.activeInHierarchy) continue;
+                    if (volume == null || !volume.enabled || !volume.gameObject.activeInHierarchy) continue;
 
                     var worldToLocal = volume.transform.worldToLocalMatrix;
                     var localOrigin = worldToLocal.MultiplyPoint3x4(ray.origin);
@@ -126,13 +139,43 @@ namespace Arcatech.Levels
             return maxDistance;
         }
 
-        private void SetFogFade(GameObject volume, float fade)
+        private void ApplyFogState(bool animate = false)
         {
-            var renderer = volume.GetComponent<MeshRenderer>();
-            if (renderer == null) return;
-            renderer.GetPropertyBlock(_fogProperties);
-            _fogProperties.SetFloat(FadeAmountId, fade);
-            renderer.SetPropertyBlock(_fogProperties);
+            var hasPlayer = _playerContacts.Count > 0;
+            var targetFade = hasPlayer ? 1f : (_explored ? exploredFogFade : unexploredFogFade);
+
+            if (!_explored && !hasPlayer && isActiveAndEnabled && _fogVolumes.Count > 0)
+                FogBlocks.Add(this);
+            else
+                FogBlocks.Remove(this);
+
+            if (_fogFading && _fadeTo == targetFade) return;
+
+            if (animate && _fogVolumes.Count > 0 && _currentFogFade != targetFade)
+            {
+                _fadeFrom = _currentFogFade;
+                _fadeTo = targetFade;
+                _fadeTime = 0f;
+                _fogFading = true;
+                ApplyFogVisuals(_currentFogFade, true);
+                return;
+            }
+
+            _fogFading = false;
+            ApplyFogVisuals(targetFade, !hasPlayer);
+        }
+
+        private void ApplyFogVisuals(float fade, bool visible)
+        {
+            _currentFogFade = fade;
+            foreach (var renderer in _fogVolumes)
+            {
+                if (renderer == null) continue;
+                renderer.GetPropertyBlock(_fogProperties);
+                _fogProperties.SetFloat(FadeAmountId, fade);
+                renderer.SetPropertyBlock(_fogProperties);
+                renderer.enabled = visible;
+            }
         }
 
         private void CreateFogVolume(BoxCollider bounds)
@@ -150,43 +193,28 @@ namespace Arcatech.Levels
             volume.transform.localScale = bounds.size;
 
             var filter = volume.AddComponent<MeshFilter>();
-            filter.sharedMesh = InwardCubeMesh;
+            filter.sharedMesh = CubeMesh;
 
             var renderer = volume.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = fogMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
 
-            _fogVolumes.Add(volume);
-            // renderer.GetPropertyBlock(_fogProperties); 
-            // _fogProperties.SetFloat(FadeAmountId, 0f);
-            // renderer.SetPropertyBlock(_fogProperties);
-            if (_explored)
-                volume.SetActive(false);
+            _fogVolumes.Add(renderer);
         }
 
-        private static Mesh InwardCubeMesh
+        private static Mesh CubeMesh
         {
             get
             {
-                if (_inwardCubeMesh != null)
-                    return _inwardCubeMesh;
+                if (_cubeMesh != null)
+                    return _cubeMesh;
 
                 var temporary = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                _inwardCubeMesh = Instantiate(temporary.GetComponent<MeshFilter>().sharedMesh);
+                _cubeMesh = temporary.GetComponent<MeshFilter>().sharedMesh;
+                temporary.SetActive(false);
                 Destroy(temporary);
-
-                // var triangles = _inwardCubeMesh.triangles;
-                // for (var i = 0; i < triangles.Length; i += 3)
-                //     (triangles[i + 1], triangles[i + 2]) = (triangles[i + 2], triangles[i + 1]);
-                // _inwardCubeMesh.triangles = triangles;
-                //
-                // var normals = _inwardCubeMesh.normals;
-                // for (var i = 0; i < normals.Length; i++)
-                //     normals[i] = -normals[i];
-                // _inwardCubeMesh.normals = normals;
-                // _inwardCubeMesh.name = "Fog of War Inward Cube";
-                 return _inwardCubeMesh;
+                return _cubeMesh;
             }
         }
 
@@ -195,18 +223,16 @@ namespace Arcatech.Levels
             if (!triggerHitInfo.TryGetEntityTarget(out var entity) || !entity.CompareTag("Player"))
                 return;
 
-            if (_entitiesInside.Add(entity) && _entitiesInside.Count == 1)
+            if (_playerContacts.Add((triggerHitInfo.Source, triggerHitInfo.TargetCollider)) && _playerContacts.Count == 1)
             {
                 if (!_explored)
                 {
                     _explored = true;
-                    _fadeOutStarted = _fogVolumes.Count > 0;
-                    _fadeOutTime = 0f;
-                    if (!_fadeOutStarted) ApplyExploredState();
                     _savedState = ProgressItemState.Completed;
                     LevelProgressController.Instance.SavedItemAnnounce(this);
                 }
 
+                ApplyFogState(animate: true);
                 RoomHasPlayerEvent.Invoke(this, true);
                 CamerasController.Instance.SetView(roomView);
             }
@@ -214,11 +240,11 @@ namespace Arcatech.Levels
 
         public void TriggerExited(TriggerHitInfo triggerExitInfo)
         {
-            if (!triggerExitInfo.TryGetEntityTarget(out var entity) || !entity.CompareTag("Player"))
-                return;
-
-            if (_entitiesInside.Remove(entity) && _entitiesInside.Count == 0)
+            if (_playerContacts.Remove((triggerExitInfo.Source, triggerExitInfo.TargetCollider)) && _playerContacts.Count == 0)
+            {
+                ApplyFogState(animate: true);
                 RoomHasPlayerEvent.Invoke(this, false);
+            }
         }
         [SerializeField, ReadOnlyText] private string savedItemID;
         public string SavedItemID => string.IsNullOrWhiteSpace(savedItemID) ? name : savedItemID;
@@ -228,34 +254,9 @@ namespace Arcatech.Levels
         public void ApplySaveState(ProgressItemState state, ILevelProgressContext ctx)
         {
             _savedState = state;
-            if (state == ProgressItemState.Completed)
-                ApplyExploredState();
-            else
-                ApplyUnexploredState();
-        }
-
-        private void ApplyExploredState()
-        {
-            _explored = true;
-            _fadeOutStarted = false;
-            FogBlocks.Remove(this);
-            foreach (var volume in _fogVolumes)
-                if (volume != null)
-                    volume.SetActive(false);
-        }
-
-        private void ApplyUnexploredState()
-        {
-            _explored = false;
-            _fadeOutStarted = false;
-            _fadeOutTime = 0f;
-            foreach (var volume in _fogVolumes)
-            {
-                if (volume == null) continue;
-                SetFogFade(volume, 0f);
-                volume.SetActive(true);
-            }
-            if (isActiveAndEnabled && _fogVolumes.Count > 0) FogBlocks.Add(this);
+            _explored = state == ProgressItemState.Completed || _playerContacts.Count > 0;
+            if (_explored) _savedState = ProgressItemState.Completed;
+            ApplyFogState();
         }
 
 #if UNITY_EDITOR

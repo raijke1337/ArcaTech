@@ -1,8 +1,9 @@
+using Arcatech.Actions;
 using Arcatech.Stats;
 using ArcaTech.Usables.Effects;
 using UnityEngine;
 
-namespace Arcatech.Actions
+namespace Arcatech.Lewding
 {
     [CreateAssetMenu(fileName = "actionResult_Corruption_", menuName = "Actions/Action Result/Stats/Corruption")]
     public sealed class SerializedCorruptionChangeResult : SerializedActionResult

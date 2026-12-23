@@ -1,7 +1,8 @@
+using Arcatech.Stats;
 using Arcatech.Usables.Effects;
 using UnityEngine;
 
-namespace Arcatech.Stats
+namespace Arcatech.Lewding
 {
     public enum CorruptionChangeSource
     {

@@ -43,10 +43,13 @@ namespace Arcatech.SaveSystem
         /// <summary>Срабатывает, если при загрузке не сошёлся хеш. UI предлагает восстановить из *.bak.</summary>
         public event Action CorruptionDetected;
 
+        public event Action<bool> StreamerModeChanged;
+
         public GameSettingsData Settings
         {
             get { EnsureInitialized(); return _settings; }
         }
+        public bool StreamerMode => Settings.streamerMode;
 
         public MetaProgressData MetaProgress
         {
@@ -159,6 +162,16 @@ namespace Arcatech.SaveSystem
 
         private void SaveSettingsImmediate() => Write(SaveSlot.Settings, Settings, SettingsFileName);
 
+        public void SetStreamerMode(bool enabled)
+        {
+            if (StreamerMode == enabled) return;
+            Settings.streamerMode = enabled;
+            // Rare, discrete setting: persist before the player can leave this scene.
+            CancelInvoke(nameof(SaveSettingsImmediate));
+            SaveSettingsImmediate();
+            StreamerModeChanged?.Invoke(enabled);
+        }
+
         // -------------------------------------------------------------
         // MetaProgress: редкие, важные события - пишем немедленно
         // -------------------------------------------------------------
@@ -228,6 +241,7 @@ namespace Arcatech.SaveSystem
         {
             EnsureInitialized();
             if (!_corrupted.Contains(slot)) return true;
+            bool previousStreamerMode = StreamerMode;
 
             var fileName = FileNameOf(slot);
             bool restored = slot switch
@@ -248,7 +262,10 @@ namespace Arcatech.SaveSystem
             service.DeleteData(fileName);
             switch (slot)
             {
-                case SaveSlot.Settings: SaveSettingsImmediate(); break;
+                case SaveSlot.Settings:
+                    SaveSettingsImmediate();
+                    if (previousStreamerMode != StreamerMode) StreamerModeChanged?.Invoke(StreamerMode);
+                    break;
                 case SaveSlot.MetaProgress: SaveMetaProgress(); break;
                 default: Write(SaveSlot.Checkpoint, _checkpoint, CheckpointFileName); break;
             }
@@ -268,6 +285,7 @@ namespace Arcatech.SaveSystem
         public void ResetCorrupted(SaveSlot slot)
         {
             EnsureInitialized();
+            bool previousStreamerMode = StreamerMode;
             _corrupted.Remove(slot);
             service.DeleteData(FileNameOf(slot));
 
@@ -276,6 +294,7 @@ namespace Arcatech.SaveSystem
                 case SaveSlot.Settings:
                     _settings = new GameSettingsData { version = settingsVersion };
                     SaveSettingsImmediate();
+                    if (previousStreamerMode != StreamerMode) StreamerModeChanged?.Invoke(StreamerMode);
                     break;
                 case SaveSlot.MetaProgress:
                     _metaProgress = new MetaProgressData { version = metaVersion };

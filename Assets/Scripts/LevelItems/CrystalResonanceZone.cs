@@ -3,7 +3,7 @@ using Arcatech.Stats;
 using Arcatech.Triggers;
 using UnityEngine;
 
-namespace Arcatech
+namespace Arcatech.Lewding
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(TriggerTrackerComponent), typeof(BoxCollider))]
