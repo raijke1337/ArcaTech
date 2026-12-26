@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Arcatech.SaveSystem;
+using Arcatech.Units.Control;
 using ECM2;
 using KBCore.Refs;
 using UnityEngine;
@@ -47,6 +48,7 @@ namespace Arcatech.Interactions
 
         private bool _colliderWasTrigger;
         private Collider _alignedCollider;
+        private MovementControllerWithAiming alignedController;
         private InteractionCollisionIgnore _collisionIgnore;
         private Collider _ignoredCollider;
         private InteractionCondition _currentCondition;
@@ -56,6 +58,8 @@ namespace Arcatech.Interactions
 
         private bool _listening = false; // activated after load level condition
         public bool IsAvailable => isActiveAndEnabled && !_isExecuting && _listening && executor != null;
+        internal bool IsScene => executor is Arcatech.Lewding.SceneInteractionExecutor;
+        internal bool Executing => _isExecuting;
         public bool CanInteract(BaseGameEntityComponent interactor)
         {
             if (!isActiveAndEnabled || !IsAvailable) return false;
@@ -104,6 +108,9 @@ namespace Arcatech.Interactions
         {
 
             _currentCtx = ctx;
+            ctx.Dodged = false;
+            ctx.SceneHandlesArmor = executor is Arcatech.Lewding.SceneInteractionExecutor sceneExecutor && sceneExecutor.HandlesArmor;
+            ctx.Scene = null;
             ctx.Target = entity;
             int myExecutionId = _executionId;
             // ─── 1. Conditions ───
@@ -289,6 +296,11 @@ namespace Arcatech.Interactions
                 RestoreInteractorCollision();
                 var interactor = AliveInteractor(_currentCtx);
                 interactor?.ResetToIdle();
+                if (_currentCtx != null && executor is Arcatech.Lewding.SceneInteractionExecutor scene)
+                {
+                    if (_currentCtx.Dodged && trigger is AutoInteractionTrigger auto) auto.RearmAfterDodge();
+                    scene.ResolveOutcome(_currentCtx);
+                }
             }
 
             // Выключаем объект последним: подписчики StateChangedEvent (например, объекты
@@ -393,6 +405,9 @@ namespace Arcatech.Interactions
             if (ctx?.Interactor?.Entity == null) return;
 
             var interactorEntity = ctx.Interactor.Entity;
+            if (executor is Arcatech.Lewding.SceneInteractionExecutor &&
+                interactorEntity.TryGetComponent(out alignedController))
+                alignedController.SceneFacing = interactorAlignTransform;
             if (disableInteractorCollisionDuringPlay)
             {
                 if (interactorEntity.TryGetComponent(out CharacterMovement movement))
@@ -431,6 +446,10 @@ namespace Arcatech.Interactions
 
         private void RestoreInteractorCollision()
         {
+            if (alignedController && alignedController.SceneFacing == interactorAlignTransform)
+                alignedController.SceneFacing = null;
+            alignedController = null;
+
             if (_collisionIgnore != null)
                 _collisionIgnore.EndInteraction(_ignoredCollider);
 

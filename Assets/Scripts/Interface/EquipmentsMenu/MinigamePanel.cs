@@ -12,6 +12,7 @@ namespace Arcatech.UI
     {             
         [SerializeField] protected Transform gamePanelParent;
         protected MiniGameBase instantiatedGame;
+        internal MiniGameBase CurrentGame => instantiatedGame;
         protected UnityAction<InteractionState> cb;
         
         [SerializeField,Self] public PanelAnimator Animator;

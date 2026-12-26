@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using Arcatech.Items;
+using Arcatech.Units;
 using Arcatech.Managers;
 using UnityEngine;
 
@@ -20,6 +23,7 @@ namespace Arcatech.SaveSystem
     public class SaveManager : GenericLazySingleton<SaveManager>
     {
         [SerializeField] private SaveService service;
+        [SerializeField] private EntityInventoryComponent playerInventory;
         [SerializeField, ReadOnlyText] private int settingsVersion = 1;
         [SerializeField, ReadOnlyText] private int metaVersion = 2;
         [SerializeField, ReadOnlyText] private int checkpointVersion = 2;
@@ -91,14 +95,15 @@ namespace Arcatech.SaveSystem
             _settings = Load(SaveSlot.Settings, SettingsFileName,
                 () => new GameSettingsData { version = settingsVersion }, settingsVersion);
             _metaProgress = Load(SaveSlot.MetaProgress, MetaProgressFileName,
-                () => new MetaProgressData { version = metaVersion }, metaVersion);
+                () => new MetaProgressData { version = metaVersion }, metaVersion, CreateAndSaveMetaProgress);
             _checkpoint = Load<LevelProgressData>(SaveSlot.Checkpoint, CheckpointFileName,
                 () => null, checkpointVersion);
 
             if (_corrupted.Count > 0) CorruptionDetected?.Invoke();
         }
 
-        private T Load<T>(SaveSlot slot, string fileName, Func<T> createDefault, int currentVersion)
+        private T Load<T>(SaveSlot slot, string fileName, Func<T> createDefault, int currentVersion,
+            Func<T> createMissing = null)
             where T : VersionedSaveData
         {
             switch (service.TryLoadData(fileName, out T data))
@@ -115,7 +120,7 @@ namespace Arcatech.SaveSystem
 
                 default: // Missing
                     if (showDebugs) Debug.Log($"No {slot} save found - using defaults.");
-                    return createDefault();
+                    return (createMissing ?? createDefault)();
             }
         }
 
@@ -178,6 +183,50 @@ namespace Arcatech.SaveSystem
 
         public void SaveMetaProgress() => Write(SaveSlot.MetaProgress, MetaProgress, MetaProgressFileName);
 
+        private MetaProgressData CreateAndSaveMetaProgress()
+        {
+            var meta = new MetaProgressData { version = metaVersion };
+            var preset = playerInventory ? playerInventory.DefaultItems : null;
+            if (!preset)
+            {
+                Debug.LogError("SaveManager: assign the player inventory with a starting preset.", this);
+                return meta;
+            }
+
+            var reserve = new Dictionary<string, int>();
+            foreach (var (item, count) in preset.InventoryConfigs)
+            {
+                if (!item || string.IsNullOrEmpty(item.ID) || count <= 0) continue;
+                reserve[item.ID] = reserve.GetValueOrDefault(item.ID) + count;
+                if (item is EquipSO) meta.unlockedWeapons.Add(item.ID);
+            }
+
+            var equippedSlots = new HashSet<ItemSlot>();
+            foreach (var item in preset.EquipmentConfigs)
+            {
+                if (!item || string.IsNullOrEmpty(item.ID)) continue;
+                meta.unlockedWeapons.Add(item.ID);
+                if (equippedSlots.Add(item.slot))
+                {
+                    meta.equippedLoadout.Add(item.ID);
+                    if (item.slot == ItemSlot.Costume) meta.equippedCostumeID = item.ID;
+                }
+                else
+                {
+                    reserve[item.ID] = reserve.GetValueOrDefault(item.ID) + 1;
+                }
+            }
+
+            meta.startingInventory = new SavedEntityInventory
+            {
+                EntityEquipmentIDs = new List<string>(meta.equippedLoadout),
+                EntityItemIDs = reserve.Keys.ToArray(),
+                EntityItemsCount = reserve.Values.ToArray()
+            };
+            Write(SaveSlot.MetaProgress, meta, MetaProgressFileName);
+            return meta;
+        }
+
         /// <summary>«Новая игра»: стирает мета-прогресс и чекпоинт. Настройки не трогает.</summary>
         public void ResetGameProgress()
         {
@@ -185,8 +234,7 @@ namespace Arcatech.SaveSystem
             _corrupted.Remove(SaveSlot.MetaProgress);
             _corrupted.Remove(SaveSlot.Checkpoint);
             service.DeleteData(MetaProgressFileName);
-            _metaProgress = new MetaProgressData { version = metaVersion };
-            SaveMetaProgress();
+            _metaProgress = CreateAndSaveMetaProgress();
             ClearCheckpoint();
         }
 
@@ -297,8 +345,7 @@ namespace Arcatech.SaveSystem
                     if (previousStreamerMode != StreamerMode) StreamerModeChanged?.Invoke(StreamerMode);
                     break;
                 case SaveSlot.MetaProgress:
-                    _metaProgress = new MetaProgressData { version = metaVersion };
-                    SaveMetaProgress();
+                    _metaProgress = CreateAndSaveMetaProgress();
                     break;
                 default:
                     _checkpoint = null;

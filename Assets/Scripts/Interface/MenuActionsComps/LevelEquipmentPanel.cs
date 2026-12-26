@@ -180,21 +180,6 @@ namespace Arcatech.UI
         {
             equipped.Clear();
             available.Clear();
-            var defaults = Resources.Load<UnitItemsSO>("Configurations/Inventories/inventory_playerDefault");
-            if (defaults)
-            {
-                foreach (var item in defaults.EquipmentConfigs)
-                {
-                    if (!item) continue;
-                    AddAvailable(item);
-                    if (meta.equippedLoadout == null || meta.equippedLoadout.Count == 0)
-                        equipped[item.slot] = item;
-                }
-                foreach (var entry in defaults.InventoryConfigs)
-                    if (entry.Value > 0 && entry.Key is EquipSO item)
-                        AddAvailable(item);
-            }
-
             foreach (string id in meta.equippedLoadout ?? new List<string>())
                 if (Resolve(id) is EquipSO item)
                     equipped[item.slot] = item;
@@ -204,10 +189,6 @@ namespace Arcatech.UI
             if (meta.unlockedWeapons != null)
                 foreach (string id in meta.unlockedWeapons)
                     AddAvailable(Resolve(id));
-            var workshop = Resources.Load<GameObject>("Prefabs/Interface/WorkShopMenu");
-            if (workshop && workshop.GetComponentInChildren<GalleryMenuController>(true) is GalleryMenuController gallery)
-                foreach (var item in gallery.GetUnlockedCostumes(meta))
-                    AddAvailable(item);
             foreach (var item in equipped.Values) AddAvailable(item);
         }
 

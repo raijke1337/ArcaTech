@@ -304,14 +304,16 @@ namespace Arcatech.SaveSystem
             if (_isGameLevel && _currentProgress.currentInventory != null)
                 return new SavedEntityInventory(_currentProgress.currentInventory);
 
-            var loadout = SaveManager.Instance.MetaProgress.equippedLoadout;
-            if (loadout == null || loadout.Count == 0) return null;
+            var meta = SaveManager.Instance.MetaProgress;
+            var loadout = meta.equippedLoadout;
+            if (meta.startingInventory == null && (loadout == null || loadout.Count == 0)) return null;
 
-            return new SavedEntityInventory
-            {
-                EntityID = _player != null ? _player.GetID : string.Empty,
-                EntityEquipmentIDs = new List<string>(loadout)
-            };
+            var inventory = meta.startingInventory != null
+                ? new SavedEntityInventory(meta.startingInventory)
+                : new SavedEntityInventory();
+            inventory.EntityID = _player != null ? _player.GetID : string.Empty;
+            if (loadout != null) inventory.EntityEquipmentIDs = new List<string>(loadout);
+            return inventory;
         }
 
         /// <summary>Called by the player after its resource stats are initialized.</summary>
@@ -372,7 +374,21 @@ namespace Arcatech.SaveSystem
             if (_deathHandled || _levelFinished) return; // SetKilled может прийти несколько раз
             _deathHandled = true;
 
-            var lives = Mathf.Max(0, _checkpointProgress.livesRemaining - 1);
+            CommitDefeat(entity, true);
+        }
+
+        internal void ReturnFromCapture(BaseGameEntityComponent entity)
+        {
+            EnsureInitialized();
+            if (!_isGameLevel || entity != _player || _deathHandled || _levelFinished) return;
+            _deathHandled = true;
+            CommitDefeat(entity, false);
+            ReturnToCheckpoint();
+        }
+
+        private void CommitDefeat(BaseGameEntityComponent entity, bool spendLife)
+        {
+            var lives = Mathf.Max(0, _checkpointProgress.livesRemaining - (spendLife ? 1 : 0));
             _checkpointProgress.livesRemaining = lives;
             _currentProgress.livesRemaining = lives;
 
@@ -391,6 +407,7 @@ namespace Arcatech.SaveSystem
             }
             else SaveManager.Instance.ClearCheckpoint();
 
+            if (!spendLife) return;
             if (showDebugs) Debug.Log($"Player died. Lives left: {lives}");
             OnLivesChanged?.Invoke(lives);
             GameInterfaceManager.Instance.ShowPlayerDeadMenu(lives > 0);
@@ -418,15 +435,28 @@ namespace Arcatech.SaveSystem
 
         private void ReloadLevel()
         {
-            _levelFinished = true; // объекты выгружаемой сцены больше ничего не пишут
+            var loader = SceneLoader.Instance;
+            if (loader && loader.IsLoading) return;
+            _levelFinished = true;
             var scene = SceneManager.GetActiveScene();
-            if (scene.buildIndex >= 0) SceneManager.LoadScene(scene.buildIndex);
+            if (scene.buildIndex >= 0)
+            {
+                if (loader)
+                {
+                    if (!loader.Load(scene.buildIndex)) _levelFinished = false;
+                }
+                else SceneManager.LoadScene(scene.buildIndex);
+                return;
+            }
 #if UNITY_EDITOR
-            else if (!string.IsNullOrEmpty(scene.path))
+            if (!string.IsNullOrEmpty(scene.path))
+            {
                 UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(
                     scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+                return;
+            }
 #endif
-            else SceneManager.LoadScene(_currentLevelID);
+            SceneManager.LoadScene(_currentLevelID);
         }
 
         /// <summary>«Выйти в главное меню» из паузы. Последний чекпоинт уже на диске -

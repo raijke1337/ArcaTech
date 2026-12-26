@@ -192,6 +192,13 @@ namespace Arcatech.UI
 
         public void RefreshView(InventoryChangeNotification not)
         {
+            if (terminal && not.ChangeType is InventoryChangeType.Initialization or InventoryChangeType.Equip or InventoryChangeType.Unequip)
+            {
+                var plugin = not.InventorySnapshot?.ListEquipped.FirstOrDefault(item => item.Slot == ItemSlot.Plugin);
+                var description = plugin?.Description;
+                terminal.SetPluginIcon(description ? description.Picture : null);
+            }
+
             if (inventoryNotification && (not.ChangeType == InventoryChangeType.PickUp ||
                 not.ChangeType == InventoryChangeType.Use))
             {

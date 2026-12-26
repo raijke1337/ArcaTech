@@ -9,6 +9,7 @@ namespace Arcatech.Interactions
     {
         [SerializeField] private MiniGameBase prefab;
         private UnityAction<InteractionState> _cb;
+        private MiniGameBase running;
         [SerializeField] private bool invertResult = false; // used for cases where player failure starts the interaction (like enemy grabs)
         public override bool IsSatisfied(BaseGameEntityComponent target, BaseGameEntityComponent interactor)
         {
@@ -18,7 +19,13 @@ namespace Arcatech.Interactions
         public override void Check(InteractionContext ctx, UnityAction<InteractionState> callback)
         {
             _cb = callback;
-            GameInterfaceManager.Instance.StartQuickTime(prefab, HandleGameResult);
+            running = GameInterfaceManager.Instance.StartQuickTime(prefab, result =>
+            {
+                if (_cb != callback) return;
+                running = null;
+                ctx.Dodged = invertResult && result == InteractionState.Success;
+                HandleGameResult(result);
+            });
         }
 
         private void HandleGameResult(InteractionState result)
@@ -26,7 +33,7 @@ namespace Arcatech.Interactions
             var cb = _cb;
             _cb = null;
             var newResult = result;
-            if (invertResult)
+            if (invertResult && result != InteractionState.Cancelled)
             {
                 newResult = result == InteractionState.Success?
                     InteractionState.Failure :
@@ -37,9 +44,9 @@ namespace Arcatech.Interactions
 
         public override void CancelCheck(InteractionContext ctx)
         {
-            // TODO: попросить GameInterfaceManager принудительно прервать текущий QTE,
-            // если/когда там появится такой API.
             _cb = null;
+            if (running) running.CancelQuickTime();
+            running = null;
         }
     }
 }

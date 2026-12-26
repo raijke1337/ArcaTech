@@ -548,7 +548,8 @@ namespace Arcatech.Units
             }
         }
         bool _paused;
-
+ 
+        
         public void SetKilled(
             IKillerComponent component,
             bool value)

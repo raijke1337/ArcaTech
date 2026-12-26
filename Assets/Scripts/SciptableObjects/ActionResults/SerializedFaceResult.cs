@@ -18,12 +18,41 @@ namespace Arcatech.Actions
 
         public override ActionResult Deserialize() => new FaceResult(this);
 
-        internal bool ApplyTo(FaceController face) => mode switch
+        // internal bool ApplyTo(FaceController face) => mode switch
+        // {
+        //     Mode.SetBase => face.SetBase(animationClip, crossfade),
+        //     Mode.Reset => face.ResetFace(crossfade),
+        //     _ => face.Play(animationClip, priority, crossfade, duration)
+        // };
+        
+        internal bool ApplyTo(FaceController face)
         {
-            Mode.SetBase => face.SetBase(animationClip, crossfade),
-            Mode.Reset => face.ResetFace(crossfade),
-            _ => face.Play(animationClip, priority, crossfade, duration)
-        };
+            Debug.Log(
+                $"[SceneFace] ApplyTo: " +
+                $"asset={name}, " +
+                $"mode={mode}, " +
+                $"recipient={recipient}, " +
+                $"clip={animationClip}, " +
+                $"controller={face}",
+                this
+            );
+            Debug.Log(
+                $"[SceneFace] Frame={Time.frameCount}, " +
+                $"Asset={name}\n" +
+                $"{System.Environment.StackTrace}",
+                this
+            );
+            bool result = mode switch
+            {
+                Mode.SetBase => face.SetBase(animationClip, crossfade),
+                Mode.Reset => face.ResetFace(crossfade),
+                _ => face.Play(animationClip, priority, crossfade, duration)
+            };
+
+            Debug.Log($"[SceneFace] Result={result}", this);
+
+            return result;
+        }
 
         private sealed class FaceResult : ActionResult
         {

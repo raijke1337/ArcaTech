@@ -7,10 +7,35 @@ namespace Arcatech.Interactions
         
         [SerializeField,Header("Unassigned = apply to all")] Side affectedSide = Side.PlayerSide;
         [SerializeField] private InteractionEffect[] onTriggerEffects;
+        [SerializeField, Tooltip("Check a BoxCollider for a player already inside after the level loads.")]
+        private bool checkOccupantsOnStart;
+        private bool waitingForLoad;
+
+        protected override void Awake()
+        {
+            waitingForLoad = checkOccupantsOnStart;
+            base.Awake();
+        }
+
+        private System.Collections.IEnumerator Start()
+        {
+            if (!waitingForLoad) yield break;
+            yield return null;
+            var loader = Arcatech.Scenes.SceneLoader.TryGetInstance();
+            while (loader && loader.IsLoading) yield return null;
+            waitingForLoad = false;
+            if (isActiveAndEnabled && triggerTrackerComponent) triggerTrackerComponent.AreaCast(this);
+        }
+
+        internal void RearmAfterDodge()
+        {
+            HasTriggered = false;
+            LastTriggerTime = Time.time;
+        }
         
         public override void TriggerEntered(TriggerHitInfo triggerHitInfo)
         {
-            if (interactableComponent == null) return;
+            if (waitingForLoad || interactableComponent == null) return;
             if (triggerOnce && HasTriggered) return;
             if (Time.time < LastTriggerTime + cooldown) return;
             if (!interactableComponent.IsAvailable) return;
@@ -19,6 +44,8 @@ namespace Arcatech.Interactions
             
 
             initiator.TryGetComponent(out InteractionComponent component);
+            if (interactableComponent.IsScene && (!component || component.IsInteracting || !initiator.EntityAlive ||
+                !interactableComponent.Entity || interactableComponent.Entity.Stunned)) return;
             var ctx = new InteractionContext
             {
                 Interactor = component,
@@ -26,7 +53,14 @@ namespace Arcatech.Interactions
             };
             foreach (var effect in onTriggerEffects)
             {
+                if (!effect) continue;
                 effect.Play(ctx);
+                if (ctx.TransitionStarted)
+                {
+                    HasTriggered = true;
+                    LastTriggerTime = Time.time;
+                    return;
+                }
             }
             interactableComponent.StartInteraction(ctx);
             HasTriggered = true;

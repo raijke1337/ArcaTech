@@ -15,6 +15,10 @@ namespace Arcatech.Interactions
         public BaseGameEntityComponent Target;
         public InteractionState State;
         public HealingStationProcedure HealingProcedure;
+        public Arcatech.Lewding.SceneSession Scene { get; internal set; }
+        internal bool Dodged;
+        internal bool SceneHandlesArmor;
+        internal bool TransitionStarted;
 
         /// <summary>
         /// can use in case pooling is implemented
@@ -25,6 +29,10 @@ namespace Arcatech.Interactions
             Target = null;
             State = InteractionState.Idle;
             HealingProcedure = HealingStationProcedure.Healing;
+            Scene = null;
+            Dodged = false;
+            SceneHandlesArmor = false;
+            TransitionStarted = false;
         }
     }
 }

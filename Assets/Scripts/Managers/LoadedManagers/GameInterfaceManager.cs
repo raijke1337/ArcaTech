@@ -6,6 +6,7 @@ using Arcatech.EventBus;
 using Arcatech.Interactions;
 using Arcatech.MiniGames;
 using Arcatech.SaveSystem;
+using Arcatech.Scenes;
 using Arcatech.Stats;
 using Arcatech.Texts;
 using Arcatech.UI;
@@ -81,19 +82,38 @@ namespace Arcatech.Managers
             Tooltips.Suppressed = _tooltipsSuppressed || _armorReaction;
         }
 
-        private void Start()
+        private IEnumerator Start()
         {
-            if (!FindAnyObjectByType<PlayerComponent>()) return;
+            if (!FindAnyObjectByType<PlayerComponent>())
+                yield break;
 
-            playerPanel.gameObject.SetActive(true);
-            if (!_armorReaction) playerPanel.Show();
+            // Скрываем HUD без запуска анимации.
+            playerPanel.gameObject.SetActive(false);
+
             koWindow.Hide();
-            if (levelResultsWindow != null) levelResultsWindow.gameObject.SetActive(false);
+
+            if (levelResultsWindow != null)
+                levelResultsWindow.gameObject.SetActive(false);
 
             if (gameplayCamera == null)
                 gameplayCamera = Camera.main;
 
-            if (crosshair) crosshair.Hide();
+            if (crosshair)
+                crosshair.Hide();
+
+            // Ожидаем полного закрытия загрузочного экрана.
+            var loader = SceneLoader.Instance;
+
+            while (loader && loader.IsLoading)
+                yield return null;
+
+            // Показываем HUD, если игровое состояние позволяет.
+            if (!_armorReaction && !_paused &&
+                !_playerDead && !_levelCompleted)
+            {
+                playerPanel.gameObject.SetActive(true);
+                playerPanel.Show();
+            }
         }
 
         private void OnDisable()
@@ -539,12 +559,13 @@ namespace Arcatech.Managers
         }
         
 
-        public void StartQuickTime(MiniGameBase game, UnityAction<InteractionState> callback)
+        public MiniGameBase StartQuickTime(MiniGameBase game, UnityAction<InteractionState> callback)
         {
             minigamePanel.gameObject.SetActive(true);
             minigamePanel.Animator.Show();
             _gameCallback = callback;
             minigamePanel.LoadGame(game, OnGameCompleted);
+            return minigamePanel.CurrentGame;
         }
 
         private void OnGameCompleted(InteractionState state)

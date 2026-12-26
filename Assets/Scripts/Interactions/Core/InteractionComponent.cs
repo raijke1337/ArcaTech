@@ -122,7 +122,11 @@ namespace Arcatech.Interactions
 
         private void ApplyFace(InteractionAnimationProfileSO profile, InteractionState phase)
         {
-            var result = profile ? profile.GetFace(phase) : null;
+            ApplySceneFace(profile ? profile.GetFace(phase) : null);
+        }
+
+        internal void ApplySceneFace(Arcatech.Actions.SerializedFaceResult result)
+        {
             if (!result || !entity || !entity.TryGetComponent(out FaceController face)) return;
             var before = face.BackgroundOverride;
             int version = face.BackgroundVersion;

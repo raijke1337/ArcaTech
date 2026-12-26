@@ -35,15 +35,4 @@ namespace Arcatech.SaveSystem
         public abstract LoadDataResult TryLoadBackup<T>(string fileName, out T data) where T : class;
         public abstract void DeleteData(string fileName);
     }
-
-    /// <summary>Интерфейс объекта прогресса на сцене. Идентифицируется через
-    /// BaseGameEntityComponent.GetID (см. SavedProgressItemBase).</summary>
-    public interface ISavedProgressItem
-    {
-        string SavedItemID { get; }
-        string Name { get; }
-        ProgressItemKind Kind { get; }
-        ProgressItemState ReadItemState { get; }
-        void ApplySaveState(ProgressItemState state, ILevelProgressContext ctx);
-    }
 }

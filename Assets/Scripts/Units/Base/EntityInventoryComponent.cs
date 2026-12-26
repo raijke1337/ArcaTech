@@ -21,6 +21,7 @@ namespace Arcatech.Units
         [Self, SerializeField] BaseGameEntityComponent baseGameEntity;
         [Space, Header("Items list"), SerializeField]
         protected UnitItemsSO defaultEquips;
+        public UnitItemsSO DefaultItems => defaultEquips;
 
         [Tooltip("Включить у игрока: инвентарь берётся из чекпоинта / экипировки «Персонажа» и пишется в прогресс уровня")]
         [SerializeField] private bool useSaveSystem = false;
@@ -69,7 +70,7 @@ namespace Arcatech.Units
         private void ApplySavedCostume()
         {
             var id = SaveManager.Instance.MetaProgress.equippedCostumeID;
-            if (string.IsNullOrEmpty(id)) return;
+            if (string.IsNullOrEmpty(id) || _model.ListEquipped.Any(item => item.ID == id)) return;
 
             if (!DataManager.Instance.TryGetItemConfig(id, out var config) || config is not EquipSO)
             {

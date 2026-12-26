@@ -11,6 +11,7 @@ namespace Arcatech.Interactions
 
         public override void Play(InteractionContext ctx)
         {
+            if (ctx?.SceneHandlesArmor == true) return;
             var entity = ctx?.Interactor?.Entity;
             if (entity && entity.TryGetComponent<SuitDamageComponent>(out var suit))
                 suit.Damage(Mathf.Max(1, points), playAnimation);

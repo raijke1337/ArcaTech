@@ -287,10 +287,6 @@ namespace Arcatech.UI
             panel.Refresh(state, meta.partsCount, meta.crystalDustCount, equipped);
         }
 
-        internal IEnumerable<EquipSO> GetUnlockedCostumes(MetaProgressData meta) =>
-            costumeEntries.Where(entry => entry.costume && GetState(entry, true, meta) == GalleryEntryState.Unlocked)
-                .Select(entry => entry.costume);
-
         private static GalleryEntryState GetState(GalleryEntry entry, bool isCostume, MetaProgressData meta)
         {
             var id = entry.BlueprintId;
@@ -321,6 +317,7 @@ namespace Arcatech.UI
             }
 
             // списание деталей должно сразу попасть на диск, иначе перезапуск вернёт их обратно
+            if (panel.IsCostume && panel.Entry.costume) meta.unlockedWeapons.Add(panel.Entry.costume.ID);
             SaveManager.Instance.SaveMetaProgress();
             RefreshAll();
         }
@@ -351,6 +348,7 @@ namespace Arcatech.UI
             // 1. Сейв: главное меню и старт уровня берут костюм отсюда.
             var meta = SaveManager.Instance.MetaProgress;
             meta.equippedCostumeID = entry.costume.ID;
+            meta.unlockedWeapons.Add(entry.costume.ID);
             SaveManager.Instance.SaveMetaProgress();
 
             // 2. Тэйлы на сцене: просим её инвентарь надеть костюм сразу.

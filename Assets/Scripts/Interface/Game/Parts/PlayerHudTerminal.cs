@@ -162,9 +162,9 @@ namespace Arcatech.UI
                     armorRingRect.width, armorRingRect.height);
                 armor.SetMarker(0.5f);
             }
-            armorIcon = Panel("Shield icon", armorIconRect, Color.white);
-            armorIcon.sprite = armorShieldIcon;
+            armorIcon = Panel("Armor / Plugin icon", armorIconRect, Color.white);
             armorIcon.preserveAspect = true;
+            SetPluginIcon(null);
             armorLabel = Label("Armor status", "ARM", armorLabelRect, armorLabelSize, TextAlignmentOptions.Center);
             for (int i = 0; i < UIReferences.ShownUsableTypes.Count; i++)
             {
@@ -351,6 +351,12 @@ namespace Arcatech.UI
             if (delta < 0f) pulseUntil = Time.time + 0.3f;
         }
 
+        internal void SetPluginIcon(Sprite icon)
+        {
+            armorIcon.sprite = icon ? icon : armorShieldIcon;
+            armorIcon.enabled = armorIcon.sprite;
+        }
+
         private void RenderArmor(int current, int max)
         {
             if (!armor) return;
@@ -371,7 +377,6 @@ namespace Arcatech.UI
                 max == lastArmorMax ? normalized - lastArmor : 0);
             lastArmor = normalized;
             lastArmorMax = max;
-            armorIcon.enabled = equipped && armorIcon.sprite;
             armorIcon.color = destroyed ? new Color(1f, 0.35f, 0.45f, 0.55f) : Color.white;
             armorLabel.text = destroyed ? "ARM / BROKEN" : damaged ? "ARM / DMG" : equipped ? "ARM" : "ARM / —";
             armorLabel.color = damaged || destroyed ? Palette.AlertRed : Palette.TextSecondary;

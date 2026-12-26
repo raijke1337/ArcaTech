@@ -140,6 +140,12 @@ namespace Arcatech.MiniGames
             PlayerInputGateway.Instance?.EnableGameplayInput();
         }
 
+        internal void CancelQuickTime()
+        {
+            ReportResult(InteractionState.Cancelled);
+            gameObject.SetActive(false);
+        }
+
         protected abstract void HandleButtonPress(MiniGameButton button, InputAction.CallbackContext context);
 
         public void OnButtonN(InputAction.CallbackContext context) => Press(MiniGameButton.ButtonN, context);

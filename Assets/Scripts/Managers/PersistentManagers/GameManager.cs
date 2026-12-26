@@ -52,12 +52,28 @@ namespace Arcatech.Managers
         private bool _equipsDone = false;
         private SceneContainer _cachedGameLevel;
 
-        void DoLoadScene(int index)
-        {            
-            Debug.Log($"Loading scene index {index} - {SceneManager.GetSceneByBuildIndex(index).name}\nCurrent level is: {SceneManager.GetActiveScene().name}");       
-            _currentLevel = _dataManager.GetSceneContainer(index);            
-            SceneManager.LoadScene(index);
+        internal bool TryLoadEnding(SceneContainer level) => DoLoadScene(level.SceneLoaderIndex);
 
+        bool DoLoadScene(int index)
+        {
+            var loader = SceneLoader.Instance;
+            if (!loader)
+            {
+                Debug.LogError("SceneLoader not found.");
+                return false;
+            }
+            if (loader.IsLoading) return false;
+            var level = _dataManager.GetSceneContainer(index);
+            if (!Application.CanStreamedLevelBeLoaded(index))
+            {
+                Debug.LogError($"Scene not found: {index}");
+                return false;
+            }
+            var previousLevel = _currentLevel;
+            _currentLevel = level;
+            if (loader.Load(index)) return true;
+            _currentLevel = previousLevel;
+            return false;
         }
         #endregion
         #region save system

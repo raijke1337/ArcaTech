@@ -58,8 +58,15 @@ namespace Arcatech.Units.Control
             set => Pause(value);
         }
 
+        internal Transform SceneFacing { get; set; }
+
         protected override void CustomRotationMode(float deltaTime)
         {
+            if (SceneFacing)
+            {
+                SetRotation(SceneFacing.rotation);
+                return;
+            }
             UpdateStandingRotation();
             if (UseRootMotion)
             {

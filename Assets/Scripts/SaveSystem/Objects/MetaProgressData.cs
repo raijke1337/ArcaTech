@@ -27,6 +27,9 @@ namespace Arcatech.SaveSystem
         /// С ней Тэйла выходит на уровень. Пусто - берётся пресет игрока по умолчанию.</summary>
         public List<string> equippedLoadout = new();
 
+        /// <summary>Стартовый комплект и содержимое рюкзака для новых заходов на уровень.</summary>
+        public SavedEntityInventory startingInventory;
+
         /// <summary>ID костюма (EquipSO), выбранного в Мастерской. Пусто - костюм не выбирался,
         /// остаётся костюм из пресета. EntityInventoryComponent (use save system) надевает его
         /// поверх стартовой экипировки - и в главном меню, и на старте уровня.</summary>
@@ -45,7 +48,11 @@ namespace Arcatech.SaveSystem
         public List<LevelMetaRecord> levelRecords = new();
 
         public bool HasAnyProgress =>
-            levelRecords.Any(r => r.isCompleted) || partsCount > 0 || crystalDustCount > 0 || unlockedWeapons.Count > 0;
+            levelRecords.Any(r => r.isCompleted) || partsCount > 0 || crystalDustCount > 0 ||
+            (startingInventory == null
+                ? unlockedWeapons.Count > 0
+                : unlockedWeapons.Except(startingInventory.EntityEquipmentIDs ?? new List<string>())
+                    .Except(startingInventory.EntityItemIDs ?? Array.Empty<string>()).Any());
 
         public LevelMetaRecord GetOrCreateLevelRecord(string levelID)
         {
